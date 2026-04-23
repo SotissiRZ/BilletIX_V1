@@ -1,0 +1,83 @@
+{% extends "base/base.html" %}
+{% block title %}Mes événements{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div>
+    <div class="sb-org"><div class="sb-org-name">{{ request.user.organizer_profile.company_name }}</div><span class="sb-org-badge">⭐ PRO</span></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-group">Organisateur</div>
+    <a href="{% url 'organizer:dashboard' %}" class="sb-item"><span class="sb-item-icon">📊</span>Dashboard</a>
+    <a href="{% url 'organizer:event_list' %}" class="sb-item active"><span class="sb-item-icon">🎫</span>Mes événements</a>
+    <a href="{% url 'organizer:event_create' %}" class="sb-item"><span class="sb-item-icon">➕</span>Créer</a>
+    <div class="sb-group">Terrain</div>
+    <a href="{% url 'organizer:scanner_agents' %}" class="sb-item"><span class="sb-item-icon">📡</span>Scan live</a>
+    <div class="sb-group">Finance</div>
+    <a href="{% url 'organizer:finances' %}" class="sb-item"><span class="sb-item-icon">💰</span>Revenus</a>
+    <div class="sb-group">Compte</div>
+    <a href="{% url 'organizer:my_profile' %}" class="sb-item"><span class="sb-item-icon">⚙️</span>Mon profil</a>
+    <a href="{% url 'accounts:logout' %}" class="sb-item"><span class="sb-item-icon">🚪</span>Déconnexion</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar">
+    <div class="db-title">Mes événements ({{ events.count }})</div>
+    <div style="display:flex;gap:.35rem">
+      <a href="?status=published" class="btn {% if active_status == 'published' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Publiés</a>
+      <a href="?status=draft" class="btn {% if active_status == 'draft' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Brouillons</a>
+      <a href="{% url 'organizer:event_list' %}" class="btn {% if not active_status %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Tous</a>
+    </div>
+    <a href="{% url 'organizer:event_create' %}" class="btn btn-primary btn-sm">+ Créer</a>
+  </div>
+  <div class="db-content">
+    <div class="data-table-wrap">
+      <table>
+        <thead><tr><th>Événement</th><th>Date</th><th>Ville</th><th>Billets</th><th>Remplissage</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for event in events %}
+          <tr>
+            <td>
+              <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:.85rem">{{ event.title|truncatechars:40 }}</div>
+              <div style="font-size:.68rem;color:var(--tx3)">{{ event.category.icon }} {{ event.category.name }}</div>
+            </td>
+            <td style="color:var(--tx2);font-size:.78rem">{{ event.start_datetime|date:"d M Y" }}</td>
+            <td style="color:var(--tx2);font-size:.78rem">{{ event.city }}</td>
+            <td style="font-size:.8rem">{{ event.tickets_sold }} / {{ event.total_capacity }}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:.4rem">
+                <div class="prog-mini"><div class="prog-fill" style="width:{{ event.fill_rate }}%"></div></div>
+                <span style="font-size:.7rem;color:var(--tx2)">{{ event.fill_rate }}%</span>
+              </div>
+            </td>
+            <td>
+              <span class="badge {% if event.status == 'published' %}b-success{% elif event.status == 'draft' %}b-gray{% elif event.status == 'cancelled' %}b-danger{% else %}b-warn{% endif %}">
+                {{ event.get_status_display }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+                <a href="{% url 'organizer:event_detail' event.pk %}" class="btn btn-ghost btn-sm" style="padding:.25rem .6rem">Gérer</a>
+                <a href="{% url 'organizer:event_edit' event.pk %}" class="btn btn-ghost btn-sm" style="padding:.25rem .6rem">✏️</a>
+                {% if event.status == 'draft' %}
+                <a href="{% url 'organizer:event_publish' event.pk %}" class="btn btn-success btn-sm" style="padding:.25rem .6rem">🚀</a>
+                {% elif event.status == 'published' %}
+                <a href="{% url 'events:detail' event.slug %}" target="_blank" class="btn btn-ghost btn-sm" style="padding:.25rem .6rem">👁</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--tx3)">
+            Aucun événement.
+            <a href="{% url 'organizer:event_create' %}" style="color:var(--ac);font-weight:600"> Créer votre premier événement →</a>
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+{% endblock %}

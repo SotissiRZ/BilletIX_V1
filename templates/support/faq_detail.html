@@ -1,0 +1,51 @@
+{% extends "base/base.html" %}
+{% block title %}{{ faq.question|truncatechars:60 }}{% endblock %}
+{% block content %}
+<div style="max-width:720px;margin:0 auto;padding:7rem 5vw 4rem">
+  <a href="{% url 'support:help_center' %}" style="font-size:.82rem;color:var(--ac);display:inline-flex;align-items:center;gap:.4rem;margin-bottom:1.75rem">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    Centre d'aide
+  </a>
+
+  <div style="font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin-bottom:.6rem">{{ faq.get_category_display }}</div>
+  <h1 style="font-size:1.6rem;letter-spacing:-.04em;margin-bottom:2rem">{{ faq.question }}</h1>
+
+  <div class="card" style="padding:2rem">
+    <div style="font-size:.92rem;color:var(--tx2);line-height:1.85">{{ faq.answer|linebreaks }}</div>
+  </div>
+
+  <!-- Helpful? -->
+  <div style="text-align:center;margin-top:2rem;padding:1.25rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl)">
+    <div style="font-size:.85rem;font-weight:600;margin-bottom:.85rem">Cette réponse vous a-t-elle aidé ?</div>
+    <div style="display:flex;justify-content:center;gap:.75rem" id="helpBtns">
+      <button onclick="vote('yes')" class="btn btn-success" style="border-radius:12px">
+        👍 Oui ({{ faq.helpful_yes }})
+      </button>
+      <button onclick="vote('no')" class="btn btn-danger" style="border-radius:12px">
+        👎 Non ({{ faq.helpful_no }})
+      </button>
+    </div>
+    <div id="thankYou" style="display:none;color:var(--green);font-size:.85rem;font-weight:600;margin-top:.75rem">
+      ✓ Merci pour votre retour !
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:1.5rem">
+    <p style="color:var(--tx2);font-size:.85rem;margin-bottom:.85rem">Vous n'avez pas trouvé votre réponse ?</p>
+    <a href="{% url 'support:create_ticket' %}" class="btn btn-primary" style="border-radius:12px">Contacter le support →</a>
+  </div>
+</div>
+
+<script>
+function vote(v) {
+  fetch("{% url 'support:faq_helpful' faq.pk %}", {
+    method: 'POST',
+    headers: {'Content-Type':'application/x-www-form-urlencoded','X-CSRFToken':'{{ csrf_token }}'},
+    body: 'vote=' + v
+  }).then(r => r.json()).then(data => {
+    document.getElementById('helpBtns').style.display = 'none';
+    document.getElementById('thankYou').style.display = 'block';
+  });
+}
+</script>
+{% endblock %}

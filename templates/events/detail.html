@@ -1,0 +1,191 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block meta_desc %}{{ event.description|truncatechars:160 }}{% endblock %}
+
+{% block content %}
+<div style="padding-top:88px;min-height:100vh">
+
+  <!-- HERO EVENT -->
+  <div style="background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);border-bottom:1px solid var(--line);padding:2.5rem 5vw 0">
+    <div style="max-width:1360px;margin:0 auto">
+      <a href="{% url 'events:list' %}" style="display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--tx2);margin-bottom:1.5rem;transition:color .2s" onmouseover="this.style.color='var(--ac)'" onmouseout="this.style.color='var(--tx2)'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Retour aux événements
+      </a>
+      <div style="display:grid;grid-template-columns:1fr 400px;gap:3rem;align-items:start">
+        <div>
+          <!-- Cover image -->
+          <div style="border-radius:var(--rl);overflow:hidden;aspect-ratio:16/9;background:radial-gradient(ellipse at 30% 50%,#1a0a3f,#050510);display:flex;align-items:center;justify-content:center;font-size:5rem;margin-bottom:2rem;position:relative">
+            {% if event.cover_image %}
+            <img src="{{ event.cover_image.url }}" alt="{{ event.title }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+            {% else %}
+            {{ event.category.icon|default:"🎫" }}
+            {% endif %}
+            <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(5,5,10,.7) 0%,transparent 60%)"></div>
+            <span style="position:absolute;top:1rem;left:1rem" class="event-card-badge badge-sale">
+              {% if event.min_price == 0 %}GRATUIT{% elif event.fill_rate > 85 %}DERNIÈRES PLACES{% else %}EN VENTE{% endif %}
+            </span>
+          </div>
+
+          <!-- Event info -->
+          <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ac);margin-bottom:.5rem">{{ event.category.name }}</div>
+          <h1 style="font-size:clamp(1.75rem,4vw,3rem);letter-spacing:-.04em;margin-bottom:1.25rem">{{ event.title }}</h1>
+
+          <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:2rem">
+            <div style="display:flex;align-items:center;gap:.5rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--pill);padding:.5rem 1rem;font-size:.83rem;color:var(--tx2)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ac)" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              {{ event.start_datetime|date:"l d F Y" }}
+            </div>
+            <div style="display:flex;align-items:center;gap:.5rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--pill);padding:.5rem 1rem;font-size:.83rem;color:var(--tx2)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ac)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              {{ event.start_datetime|date:"H\hi" }}{% if event.end_datetime %} — {{ event.end_datetime|date:"H\hi" }}{% endif %}
+            </div>
+            <div style="display:flex;align-items:center;gap:.5rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--pill);padding:.5rem 1rem;font-size:.83rem;color:var(--tx2)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ac)" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              {{ event.venue_name }}, {{ event.city }}
+            </div>
+            {% if event.min_age > 0 %}
+            <div style="display:flex;align-items:center;gap:.5rem;background:var(--amber-bg);border:1px solid rgba(255,167,38,.2);border-radius:var(--pill);padding:.5rem 1rem;font-size:.83rem;color:var(--amber)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+              {{ event.min_age }}+ ans
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Organizer -->
+          <div style="display:flex;align-items:center;gap:.85rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:2rem">
+            <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--lime));display:flex;align-items:center;justify-content:center;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:800;color:#fff;flex-shrink:0">
+              {{ event.organizer.company_name|first|upper }}
+            </div>
+            <div>
+              <div style="font-size:.72rem;color:var(--tx3);margin-bottom:.15rem">Organisé par</div>
+              <div style="font-weight:600;font-size:.9rem">{{ event.organizer.company_name }}</div>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <h3 style="font-size:1.1rem;margin-bottom:.85rem">À propos de cet événement</h3>
+          <div style="color:var(--tx2);line-height:1.8;font-size:.92rem;margin-bottom:2.5rem">
+            {{ event.description|linebreaks }}
+          </div>
+
+          <!-- Adresse -->
+          <h3 style="font-size:1.1rem;margin-bottom:.85rem">Lieu</h3>
+          <div style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl);padding:1.25rem;margin-bottom:2.5rem">
+            <div style="font-weight:600;margin-bottom:.3rem">{{ event.venue_name }}</div>
+            <div style="color:var(--tx2);font-size:.85rem">{{ event.venue_address }}</div>
+            <div style="color:var(--tx2);font-size:.85rem">{{ event.city }}</div>
+          </div>
+        </div>
+
+        <!-- STICKY TICKET PANEL -->
+        <div style="position:sticky;top:100px">
+          <div class="card" style="padding:1.5rem;border-color:rgba(124,106,255,.2)">
+            <div style="font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:-.025em;margin-bottom:1.25rem">Choisir mes billets</div>
+
+            {% if ticket_types %}
+            <div style="display:flex;flex-direction:column;gap:.65rem;margin-bottom:1.5rem">
+              {% for tt in ticket_types %}
+              <div style="background:var(--bg3);border:1.5px solid var(--line);border-radius:var(--r);padding:.9rem 1rem">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.25rem">
+                  <div>
+                    <div style="font-weight:600;font-size:.88rem">{{ tt.name }}</div>
+                    {% if tt.description %}<div style="font-size:.72rem;color:var(--tx2);margin-top:.1rem">{{ tt.description }}</div>{% endif %}
+                    <div style="font-size:.68rem;margin-top:.2rem;{% if tt.available < 20 %}color:var(--red){% else %}color:var(--green){% endif %}">
+                      {% if tt.is_sold_out %}Épuisé{% elif tt.available < 20 %}⚠ {{ tt.available }} places{% else %}✓ Disponible{% endif %}
+                    </div>
+                  </div>
+                  <div style="font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:800;white-space:nowrap;margin-left:1rem">
+                    {% if tt.price == 0 %}<span style="color:var(--green)">Gratuit</span>{% else %}{{ tt.price }} MAD{% endif %}
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:1.5rem;color:var(--tx3);font-size:.85rem;margin-bottom:1.25rem">
+              Types de billets à venir.
+            </div>
+            {% endif %}
+
+            {% if event.is_available %}
+            <a href="{% url 'tickets:checkout' event.slug %}" class="btn btn-primary btn-full btn-xl" style="border-radius:14px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+              Acheter mes billets
+            </a>
+            {% else %}
+            <button class="btn btn-full btn-xl" disabled style="background:var(--bg4);color:var(--tx3);cursor:not-allowed;border-radius:14px">Épuisé</button>
+            {% endif %}
+
+            <!-- Trust mini -->
+            <div style="display:flex;flex-direction:column;gap:.4rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)">
+              <div style="display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--tx3)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Paiement 100% sécurisé SSL
+              </div>
+              <div style="display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--tx3)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                Billet QR signé cryptographiquement
+              </div>
+              <div style="display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--tx3)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                Remboursement si annulation
+              </div>
+            </div>
+
+            <!-- Share -->
+            <div style="display:flex;gap:.5rem;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line)">
+              <span style="font-size:.72rem;color:var(--tx3);align-self:center">Partager :</span>
+              <button class="btn btn-ghost btn-sm" onclick="navigator.share&&navigator.share({title:'{{ event.title }}',url:window.location.href})||navigator.clipboard.writeText(window.location.href)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+                Partager
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMILAR EVENTS -->
+  {% if similar %}
+  <div style="max-width:1360px;margin:0 auto;padding:3rem 5vw">
+    <h2 style="font-size:1.5rem;letter-spacing:-.035em;margin-bottom:1.75rem">Événements <span style="color:var(--lime)">similaires</span></h2>
+    <div class="events-grid">
+      {% for ev in similar %}
+      <a href="{% url 'events:detail' ev.slug %}" class="card event-card">
+        <div class="event-card-img">
+          <div class="event-card-img-bg gfx-concert"></div>
+          <div class="event-card-img-emoji">{{ ev.category.icon|default:"🎫" }}</div>
+          <span class="event-card-badge badge-sale">EN VENTE</span>
+        </div>
+        <div class="event-card-body">
+          <div class="event-card-cat">{{ ev.category.name }}</div>
+          <div class="event-card-title">{{ ev.title }}</div>
+          <div class="event-card-meta">
+            <div class="event-meta-row">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              {{ ev.start_datetime|date:"d M Y" }}
+            </div>
+            <div class="event-meta-row">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              {{ ev.city }}
+            </div>
+          </div>
+          <div class="event-card-footer">
+            <div>
+              <div class="event-price-label">À partir de</div>
+              <div class="event-price-value">{% if ev.min_price == 0 %}<span style="color:var(--green)">Gratuit</span>{% else %}{{ ev.min_price }} MAD{% endif %}</div>
+            </div>
+            <span class="event-stock stock-ok">Disponible</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

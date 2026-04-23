@@ -1,0 +1,45 @@
+{% extends "base/base.html" %}
+{% block title %}Commandes — Admin{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div></div>
+  <nav class="sb-nav">
+    <a href="{% url 'dashboard_admin:dashboard' %}" class="sb-item"><span class="sb-item-icon">🏠</span>Dashboard</a>
+    <a href="{% url 'dashboard_admin:users' %}" class="sb-item"><span class="sb-item-icon">👤</span>Utilisateurs</a>
+    <a href="{% url 'dashboard_admin:events' %}" class="sb-item"><span class="sb-item-icon">🎫</span>Événements</a>
+    <a href="{% url 'dashboard_admin:orders' %}" class="sb-item active"><span class="sb-item-icon">🛒</span>Commandes</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar">
+    <div class="db-title">Commandes ({{ orders.count }})</div>
+    <div style="display:flex;gap:.35rem">
+      <a href="?status=confirmed" class="btn {% if active_status == 'confirmed' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Confirmées</a>
+      <a href="?status=cancelled" class="btn {% if active_status == 'cancelled' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Annulées</a>
+      <a href="{% url 'dashboard_admin:orders' %}" class="btn {% if not active_status %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Toutes</a>
+    </div>
+  </div>
+  <div class="db-content">
+    <div class="data-table-wrap">
+      <table>
+        <thead><tr><th>Référence</th><th>Client</th><th>Email</th><th>Événement</th><th>Total</th><th>Date</th><th>Statut</th></tr></thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td style="color:var(--ac);font-weight:600;font-family:'Outfit',sans-serif">{{ order.reference }}</td>
+            <td style="font-size:.78rem">{{ order.buyer_name }}</td>
+            <td style="color:var(--tx2);font-size:.72rem">{{ order.buyer_email }}</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ order.event.title|truncatechars:25 }}</td>
+            <td style="font-weight:600">{{ order.total }} MAD</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ order.created_at|date:"d M Y · H:i" }}</td>
+            <td><span class="badge {% if order.status == 'confirmed' %}b-success{% elif order.status == 'refunded' %}b-warn{% elif order.status == 'cancelled' %}b-danger{% else %}b-gray{% endif %}">{{ order.get_status_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+{% endblock %}

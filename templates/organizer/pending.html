@@ -1,0 +1,19 @@
+{% extends "base/base.html" %}
+{% block title %}Validation en cours{% endblock %}
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:6rem 2rem;text-align:center">
+  <div style="max-width:480px">
+    <div style="font-size:3rem;margin-bottom:1.5rem">⏳</div>
+    <h1 style="font-size:1.75rem;letter-spacing:-.04em;margin-bottom:.75rem">Validation en cours</h1>
+    <p style="color:var(--tx2);line-height:1.7;margin-bottom:2rem">Votre dossier <strong style="color:var(--tx)">{{ profile.company_name }}</strong> est en cours de vérification par notre équipe. Vous recevrez une confirmation par email sous 24h.</p>
+    <div style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl);padding:1.25rem;margin-bottom:2rem;text-align:left">
+      <div style="font-size:.78rem;font-weight:600;color:var(--tx2);margin-bottom:.75rem">Statut de votre dossier</div>
+      <div style="display:flex;align-items:center;gap:.65rem;font-size:.83rem">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;animation:pulse-dot 2s infinite"></div>
+        <span>{{ profile.get_status_display }}</span>
+      </div>
+    </div>
+    <a href="{% url 'events:home' %}" class="btn btn-ghost btn-lg" style="border-radius:14px">← Retour à l'accueil</a>
+  </div>
+</div>
+{% endblock %}

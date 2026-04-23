@@ -1,0 +1,56 @@
+{
+  "name": "BilletiX Scanner",
+  "short_name": "BLX Scan",
+  "description": "Application de contrôle d'accès BilletiX — Scan QR temps réel",
+  "start_url": "/scanner/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#7c6aff",
+  "orientation": "portrait-primary",
+  "scope": "/scanner/",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/static/icons/icon-72.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Démarrer le scan",
+      "short_name": "Scanner",
+      "description": "Ouvrir l'application de scan QR",
+      "url": "/scanner/",
+      "icons": [{ "src": "/static/icons/icon-96.png", "sizes": "96x96" }]
+    }
+  ],
+  "categories": ["business", "utilities"],
+  "related_applications": [],
+  "prefer_related_applications": false
+}

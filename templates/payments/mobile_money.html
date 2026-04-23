@@ -1,0 +1,108 @@
+{% extends "base/base.html" %}
+{% block title %}Paiement Mobile Money{% endblock %}
+{% block content %}
+<div style="min-height:100vh;padding-top:88px;display:flex;align-items:center;justify-content:center;padding-left:5vw;padding-right:5vw">
+  <div style="width:100%;max-width:520px">
+    <div style="text-align:center;margin-bottom:2rem">
+      <div style="font-size:3.5rem;margin-bottom:.85rem">{{ gateway_icon }}</div>
+      <h1 style="font-size:1.75rem;letter-spacing:-.04em;margin-bottom:.4rem">{{ gateway_label }}</h1>
+      <p style="color:var(--tx2)">Commande <strong style="color:var(--ac)">{{ order.reference }}</strong> — {{ order.total }} MAD</p>
+    </div>
+
+    <!-- Instructions -->
+    <div class="card" style="padding:1.75rem;margin-bottom:1.25rem">
+      <div style="font-family:'Outfit',sans-serif;font-weight:700;margin-bottom:1.25rem;font-size:.95rem">Instructions de paiement</div>
+      <div style="display:flex;flex-direction:column;gap:.75rem">
+        {% for step in result.instructions %}
+        <div style="display:flex;align-items:flex-start;gap:.85rem">
+          <div style="width:26px;height:26px;border-radius:50%;background:var(--ac-light);border:1px solid rgba(124,106,255,.25);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:var(--ac);flex-shrink:0;margin-top:.05rem">{{ forloop.counter }}</div>
+          <div style="font-size:.88rem;color:var(--tx2);padding-top:.15rem;line-height:1.5">
+            {% if forloop.counter == 1 or forloop.counter == 5 %}<strong style="color:var(--tx)">{% endif %}
+            {{ step }}
+            {% if forloop.counter == 1 or forloop.counter == 5 %}</strong>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if result.ussd_code %}
+      <div style="margin-top:1.5rem;background:var(--bg3);border:1.5px dashed var(--line2);border-radius:var(--r);padding:1.25rem;text-align:center">
+        <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin-bottom:.4rem">Code USSD</div>
+        <div style="font-family:'Outfit',sans-serif;font-size:2rem;font-weight:900;letter-spacing:.06em;color:var(--ac)">{{ result.ussd_code }}</div>
+        <button onclick="copyToClipboard('{{ result.ussd_code }}')" class="btn btn-ghost btn-sm" style="margin-top:.75rem">📋 Copier</button>
+      </div>
+      {% endif %}
+
+      {% if result.transaction_id %}
+      <div style="margin-top:1rem;display:flex;justify-content:space-between;align-items:center;background:var(--bg3);border-radius:var(--r);padding:.75rem 1rem">
+        <span style="font-size:.75rem;color:var(--tx3)">Référence transaction</span>
+        <code style="font-size:.8rem;color:var(--lime);font-weight:700">{{ result.transaction_id }}</code>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Timer -->
+    <div style="background:var(--amber-bg);border:1px solid rgba(255,167,38,.2);border-radius:var(--r);padding:.85rem 1rem;text-align:center;margin-bottom:1.5rem">
+      <div style="font-size:.78rem;color:var(--amber);font-weight:600">
+        ⏱ Expire dans <span id="timer">05:00</span> · Payez avant expiration
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem">
+      <button onclick="checkStatus()" class="btn btn-primary btn-lg" style="border-radius:14px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Vérifier le paiement
+      </button>
+      <a href="{% url 'payments:gateway' order.pk %}" class="btn btn-ghost btn-lg" style="border-radius:14px;text-align:center">← Autre méthode</a>
+    </div>
+
+    <p style="text-align:center;font-size:.72rem;color:var(--tx3)">
+      Votre commande sera confirmée automatiquement après validation du paiement.
+    </p>
+
+    <!-- Status check result -->
+    <div id="statusResult" style="display:none;margin-top:1rem"></div>
+  </div>
+</div>
+
+<script>
+// Countdown timer
+let seconds = {{ result.expires_in|default:300 }};
+const timer = document.getElementById('timer');
+const interval = setInterval(() => {
+  seconds--;
+  const m = Math.floor(seconds/60).toString().padStart(2,'0');
+  const s = (seconds%60).toString().padStart(2,'0');
+  timer.textContent = `${m}:${s}`;
+  if (seconds <= 0) {
+    clearInterval(interval);
+    timer.textContent = 'Expiré';
+    timer.style.color = 'var(--red)';
+  }
+}, 1000);
+
+// Poll payment status
+let polling = null;
+function checkStatus() {
+  const div = document.getElementById('statusResult');
+  div.style.display = 'block';
+  div.innerHTML = '<div style="text-align:center;color:var(--tx2);font-size:.82rem">⏳ Vérification en cours…</div>';
+
+  fetch('/payments/{{ order.pk }}/status/')
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'confirmed') {
+        clearInterval(interval);
+        div.innerHTML = '<div style="background:var(--green-bg);border:1px solid rgba(34,211,160,.25);border-radius:var(--r);padding:.85rem 1rem;text-align:center;color:var(--green);font-weight:600">✓ Paiement confirmé ! Redirection…</div>';
+        setTimeout(() => location.href = data.redirect, 1500);
+      } else {
+        div.innerHTML = '<div style="background:var(--bg3);border:1px solid var(--line);border-radius:var(--r);padding:.85rem 1rem;text-align:center;font-size:.82rem;color:var(--tx2)">Paiement en attente. Si vous avez déjà payé, attendez quelques secondes puis réessayez.</div>';
+      }
+    });
+}
+
+// Auto-check every 15 seconds
+polling = setInterval(checkStatus, 15000);
+</script>
+{% endblock %}

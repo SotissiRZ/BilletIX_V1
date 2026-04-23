@@ -1,0 +1,46 @@
+{% extends "base/base.html" %}
+{% block title %}Événements — Admin{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div></div>
+  <nav class="sb-nav">
+    <a href="{% url 'dashboard_admin:dashboard' %}" class="sb-item"><span class="sb-item-icon">🏠</span>Dashboard</a>
+    <a href="{% url 'dashboard_admin:users' %}" class="sb-item"><span class="sb-item-icon">👤</span>Utilisateurs</a>
+    <a href="{% url 'dashboard_admin:organizers' %}" class="sb-item"><span class="sb-item-icon">🏢</span>Organisateurs</a>
+    <a href="{% url 'dashboard_admin:events' %}" class="sb-item active"><span class="sb-item-icon">🎫</span>Événements</a>
+    <a href="{% url 'dashboard_admin:orders' %}" class="sb-item"><span class="sb-item-icon">🛒</span>Commandes</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar">
+    <div class="db-title">Événements ({{ events.count }})</div>
+    <div style="display:flex;gap:.35rem">
+      <a href="?status=published" class="btn {% if active_status == 'published' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Publiés</a>
+      <a href="?status=draft" class="btn {% if active_status == 'draft' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Brouillons</a>
+      <a href="{% url 'dashboard_admin:events' %}" class="btn {% if not active_status %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Tous</a>
+    </div>
+  </div>
+  <div class="db-content">
+    <div class="data-table-wrap">
+      <table>
+        <thead><tr><th>Événement</th><th>Organisateur</th><th>Ville</th><th>Date</th><th>Billets</th><th>Remplissage</th><th>Statut</th></tr></thead>
+        <tbody>
+          {% for event in events %}
+          <tr>
+            <td><strong style="font-family:'Outfit',sans-serif;font-size:.82rem">{{ event.title|truncatechars:30 }}</strong></td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ event.organizer.company_name }}</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ event.city }}</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ event.start_datetime|date:"d M Y" }}</td>
+            <td style="font-size:.78rem">{{ event.tickets_sold }} / {{ event.total_capacity }}</td>
+            <td><div style="display:flex;align-items:center;gap:.4rem"><div class="prog-mini"><div class="prog-fill" style="width:{{ event.fill_rate }}%"></div></div><span style="font-size:.7rem;color:var(--tx2)">{{ event.fill_rate }}%</span></div></td>
+            <td><span class="badge {% if event.status == 'published' %}b-success{% elif event.status == 'draft' %}b-gray{% else %}b-danger{% endif %}">{{ event.get_status_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+{% endblock %}

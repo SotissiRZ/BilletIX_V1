@@ -1,0 +1,54 @@
+{% extends "base/base.html" %}
+{% block title %}Organisateurs{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div></div>
+  <nav class="sb-nav">
+    <a href="{% url 'dashboard_admin:dashboard' %}" class="sb-item"><span class="sb-item-icon">🏠</span>Dashboard</a>
+    <a href="{% url 'dashboard_admin:users' %}" class="sb-item"><span class="sb-item-icon">👤</span>Utilisateurs</a>
+    <a href="{% url 'dashboard_admin:organizers' %}" class="sb-item active"><span class="sb-item-icon">🏢</span>Organisateurs</a>
+    <a href="{% url 'dashboard_admin:events' %}" class="sb-item"><span class="sb-item-icon">🎫</span>Événements</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar">
+    <div class="db-title">Organisateurs ({{ organizers.count }})</div>
+    <div style="display:flex;gap:.35rem">
+
+      <a href="?status=pending" class="btn {% if active_status == 'pending' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">En attente</a>
+      <a href="?status=approved" class="btn {% if active_status == 'approved' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Approuvés</a>
+      <a href="{% url 'dashboard_admin:organizers' %}" class="btn {% if not active_status %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Tous</a>
+    </div>
+  </div>
+  <div class="db-content">
+    <div class="data-table-wrap">
+      <table>
+        <thead><tr><th>Organisation</th><th>Contact</th><th>Événements</th><th>Commission</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for org in organizers %}
+          <tr>
+            <td><div style="font-weight:600;font-size:.82rem">{{ org.company_name }}</div><div style="font-size:.7rem;color:var(--tx3)">{{ org.user.email }}</div></td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ org.phone|default:'—' }}</td>
+            <td style="font-size:.78rem">{{ org.events.count }}</td>
+            <td style="font-size:.78rem">{{ org.commission_rate }}%</td>
+            <td><span class="badge {% if org.status == 'approved' %}b-success{% elif org.status == 'pending' %}b-warn{% elif org.status == 'rejected' %}b-danger{% else %}b-gray{% endif %}">{{ org.get_status_display }}</span></td>
+            <td style="display:flex;gap:.35rem">
+              {% if org.status == 'pending' %}
+              <a href="{% url 'dashboard_admin:approve_organizer' org.pk %}" class="btn btn-success btn-sm">✓ Approuver</a>
+              <a href="{% url 'dashboard_admin:reject_organizer' org.pk %}" class="btn btn-danger btn-sm">✗ Rejeter</a>
+              {% else %}
+              <button class="btn btn-ghost btn-sm" disabled>—</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--tx3)">Aucun organisateur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+{% endblock %}

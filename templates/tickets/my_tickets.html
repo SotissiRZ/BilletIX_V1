@@ -1,0 +1,72 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Mes billets{% endblock %}
+
+{% block content %}
+<div style="padding-top:88px;min-height:100vh">
+  <div style="max-width:900px;margin:0 auto;padding:3rem 5vw">
+    <div style="margin-bottom:2.5rem">
+      <div style="font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin-bottom:.5rem">Mon espace</div>
+      <h1 style="font-size:2rem;letter-spacing:-.04em">Mes billets</h1>
+    </div>
+
+    {% if orders %}
+    <div style="display:flex;flex-direction:column;gap:1.25rem">
+      {% for order in orders %}
+      <div class="card" style="padding:0;overflow:hidden">
+        <!-- Order header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;background:var(--bg3);border-bottom:1px solid var(--line)">
+          <div>
+            <span style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--tx3)">Commande</span>
+            <span style="font-family:'Outfit',sans-serif;font-weight:700;color:var(--ac);margin-left:.5rem">{{ order.reference }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:.75rem">
+            <span style="font-size:.78rem;color:var(--tx2)">{{ order.confirmed_at|date:"d M Y" }}</span>
+            <span class="badge b-success">✓ Confirmée</span>
+          </div>
+        </div>
+        <!-- Tickets -->
+        {% for ticket in order.tickets.all %}
+        <div style="display:grid;grid-template-columns:1fr auto;gap:1.5rem;align-items:center;padding:1.25rem 1.5rem;{% if not forloop.last %}border-bottom:1px solid var(--line){% endif %}">
+          <div>
+            <div style="font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;letter-spacing:-.025em;margin-bottom:.4rem">{{ ticket.ticket_type.event.title }}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:.5rem;font-size:.75rem;color:var(--tx2)">
+              <span>📅 {{ ticket.ticket_type.event.start_datetime|date:"D d M Y · H\hi" }}</span>
+              <span>📍 {{ ticket.ticket_type.event.venue_name }}, {{ ticket.ticket_type.event.city }}</span>
+              <span>🎫 {{ ticket.ticket_type.name }}</span>
+            </div>
+          </div>
+          <div style="text-align:right">
+            {% if ticket.status == 'valid' %}
+            <span class="badge b-success" style="margin-bottom:.4rem;display:inline-flex">✓ Valide</span>
+            {% elif ticket.status == 'used' %}
+            <span class="badge b-gray" style="margin-bottom:.4rem;display:inline-flex">Utilisé</span>
+            {% else %}
+            <span class="badge b-danger" style="margin-bottom:.4rem;display:inline-flex">{{ ticket.get_status_display }}</span>
+            {% endif %}
+            <br>
+            {% if ticket.qr_code %}
+            <a href="{{ ticket.qr_code.url }}" download class="btn btn-ghost btn-sm" style="font-size:.68rem;margin-top:.4rem">⬇ QR Code</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div style="text-align:center;padding:5rem 2rem">
+      <div style="font-size:3.5rem;margin-bottom:1.25rem">🎫</div>
+      <h2 style="font-size:1.5rem;letter-spacing:-.035em;margin-bottom:.75rem">Aucun billet pour le moment</h2>
+      <p style="color:var(--tx2);margin-bottom:2rem;max-width:380px;margin-left:auto;margin-right:auto">
+        Découvrez les événements disponibles et réservez vos billets en moins de 90 secondes.
+      </p>
+      <a href="{% url 'events:list' %}" class="btn btn-primary btn-lg" style="border-radius:14px">
+        Explorer les événements →
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

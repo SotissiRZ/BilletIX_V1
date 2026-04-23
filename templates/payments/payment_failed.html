@@ -1,0 +1,16 @@
+{% extends "base/base.html" %}
+{% block title %}Paiement échoué{% endblock %}
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:5rem 1.5rem;text-align:center">
+  <div style="max-width:480px">
+    <div style="width:72px;height:72px;border-radius:50%;background:var(--red-bg);border:2px solid rgba(255,71,87,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-size:1.75rem">✗</div>
+    <h1 style="font-size:1.75rem;letter-spacing:-.04em;margin-bottom:.5rem">Paiement refusé</h1>
+    <p style="color:var(--tx2);margin-bottom:.5rem">Commande <strong style="color:var(--ac)">{{ order.reference }}</strong></p>
+    <p style="color:var(--tx2);margin-bottom:2rem;font-size:.9rem">Votre paiement n'a pas pu être traité. Aucun montant n'a été débité.</p>
+    <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap">
+      <a href="{% url 'tickets:checkout' order.event.slug %}" class="btn btn-primary btn-lg" style="border-radius:14px">Réessayer</a>
+      <a href="{% url 'events:home' %}" class="btn btn-ghost btn-lg" style="border-radius:14px">← Retour</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

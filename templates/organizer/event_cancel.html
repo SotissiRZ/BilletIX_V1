@@ -1,0 +1,36 @@
+{% extends "base/base.html" %}
+{% block title %}Annuler {{ event.title }}{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div></div>
+  <nav class="sb-nav">
+    <a href="{% url 'organizer:dashboard' %}" class="sb-item"><span class="sb-item-icon">📊</span>Dashboard</a>
+    <a href="{% url 'organizer:event_list' %}" class="sb-item active"><span class="sb-item-icon">🎫</span>Mes événements</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar"><div class="db-title">Annuler un événement</div></div>
+  <div class="db-content" style="max-width:540px">
+    <div class="card" style="padding:2rem;border-color:rgba(255,71,87,.2)">
+      <div style="font-size:3rem;text-align:center;margin-bottom:1.1rem">⚠️</div>
+      <h2 style="text-align:center;font-size:1.3rem;letter-spacing:-.03em;margin-bottom:.5rem;color:var(--red)">Confirmer l'annulation</h2>
+      <p style="text-align:center;color:var(--tx2);font-size:.88rem;margin-bottom:1.5rem;line-height:1.7">
+        Vous êtes sur le point d'annuler <strong style="color:var(--tx)">{{ event.title }}</strong>.<br>
+        Cette action est <strong style="color:var(--red)">irréversible</strong>. Tous les acheteurs seront notifiés et les billets annulés.
+      </p>
+      <div style="background:var(--bg3);border-radius:var(--r);padding:1rem;margin-bottom:1.5rem;font-size:.82rem">
+        <div style="display:flex;justify-content:space-between;margin-bottom:.3rem"><span style="color:var(--tx3)">Billets vendus</span><span style="font-weight:600">{{ event.tickets_sold }}</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx3)">Date</span><span>{{ event.start_datetime|date:"d M Y" }}</span></div>
+      </div>
+      <form method="post">{% csrf_token %}
+        <div style="display:flex;gap:.75rem">
+          <button type="submit" class="btn btn-danger" style="border-radius:12px;flex:1;padding:.9rem">Confirmer l'annulation</button>
+          <a href="{% url 'organizer:event_detail' event.pk %}" class="btn btn-ghost" style="border-radius:12px;flex:1;text-align:center;padding:.9rem">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}

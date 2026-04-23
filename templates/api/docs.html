@@ -1,0 +1,518 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}API Documentation — BilletiX{% endblock %}
+
+{% block extra_css %}
+<style>
+.api-layout{display:grid;grid-template-columns:260px 1fr;gap:0;min-height:calc(100vh - 88px)}
+.api-nav{background:var(--bg2);border-right:1px solid var(--line);position:sticky;top:88px;height:calc(100vh - 88px);overflow-y:auto;padding:1.5rem 0}
+.api-nav-section{font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);padding:.75rem 1.5rem .35rem}
+.api-nav-item{display:flex;align-items:center;gap:.6rem;padding:.5rem 1.5rem;font-size:.8rem;color:var(--tx2);cursor:pointer;transition:all .15s;text-decoration:none;border-left:2px solid transparent}
+.api-nav-item:hover{color:var(--tx);background:rgba(255,255,255,.04)}
+.api-nav-item.active{color:var(--ac);background:var(--ac-light);border-left-color:var(--ac)}
+.method{font-size:.62rem;font-weight:800;padding:.15rem .45rem;border-radius:4px;letter-spacing:.04em;flex-shrink:0;min-width:38px;text-align:center}
+.m-get{background:rgba(34,211,160,.15);color:#22d3a0}
+.m-post{background:rgba(124,106,255,.15);color:#a897ff}
+.m-patch{background:rgba(255,167,38,.15);color:#ffa726}
+.m-delete{background:rgba(255,71,87,.15);color:#ff4757}
+.api-main{padding:2.5rem 3rem;overflow-y:auto}
+.endpoint-card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl);margin-bottom:1.5rem;overflow:hidden}
+.endpoint-header{padding:1.1rem 1.4rem;display:flex;align-items:center;gap:.9rem;cursor:pointer;transition:background .15s;user-select:none}
+.endpoint-header:hover{background:rgba(255,255,255,.03)}
+.endpoint-path{font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:600;letter-spacing:-.015em;color:var(--tx)}
+.endpoint-desc{font-size:.78rem;color:var(--tx2);margin-left:auto}
+.endpoint-body{border-top:1px solid var(--line);padding:1.4rem;display:none}
+.endpoint-body.open{display:block}
+.param-table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:.75rem}
+.param-table th{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tx3);padding:.4rem .6rem;text-align:left;border-bottom:1px solid var(--line)}
+.param-table td{padding:.45rem .6rem;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:top}
+.param-name{font-family:'JetBrains Mono','Fira Code',monospace;color:var(--ac);font-size:.75rem}
+.param-type{color:var(--amber);font-size:.68rem}
+.param-req{color:var(--red);font-size:.65rem;font-weight:700}
+.param-opt{color:var(--tx3);font-size:.65rem}
+.code-block{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:1rem 1.25rem;font-family:'JetBrains Mono','Fira Code',monospace;font-size:.78rem;line-height:1.6;overflow-x:auto;color:#a8c4e0;position:relative;margin-top:.75rem}
+.code-block .k{color:#c8f23e}.code-block .s{color:#a8ff87}.code-block .n{color:#7c9ef0}.code-block .p{color:var(--tx3)}
+.copy-btn{position:absolute;top:.6rem;right:.6rem;background:var(--bg3);border:1px solid var(--line);color:var(--tx2);font-size:.65rem;padding:.2rem .5rem;border-radius:5px;cursor:pointer;font-family:var(--fb)}
+.copy-btn:hover{background:var(--bg4);color:var(--tx)}
+.tab-row{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:1rem}
+.resp-tab{padding:.4rem .85rem;font-size:.75rem;font-weight:500;color:var(--tx2);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;margin-bottom:-1px}
+.resp-tab.active{color:var(--ac);border-bottom-color:var(--ac)}
+.resp-panel{display:none}.resp-panel.active{display:block}
+.auth-badge{background:rgba(255,167,38,.1);border:1px solid rgba(255,167,38,.2);color:var(--amber);font-size:.65rem;font-weight:700;padding:.18rem .5rem;border-radius:var(--pill)}
+.try-btn{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:none;border-radius:var(--r);padding:.5rem 1.1rem;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--fb)}
+.try-btn:hover{opacity:.9;transform:translateY(-1px)}
+.status-ok{color:#22d3a0;font-weight:700}.status-err{color:#ff4757;font-weight:700}
+.base-url-bar{background:var(--bg3);border:1px solid var(--line);border-radius:var(--r);padding:.65rem 1rem;font-family:monospace;font-size:.82rem;color:var(--ac);margin-bottom:2rem;display:flex;align-items:center;gap:.6rem}
+@media(max-width:900px){.api-layout{grid-template-columns:1fr}.api-nav{display:none}.api-main{padding:1.5rem}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="padding-top:88px">
+<div class="api-layout">
+
+<!-- ═══ SIDEBAR ═══ -->
+<nav class="api-nav">
+  <div class="api-nav-section">Introduction</div>
+  <a href="#intro" class="api-nav-item active" onclick="scrollTo(this,'intro')">🚀 Démarrage</a>
+  <a href="#auth" class="api-nav-item" onclick="scrollTo(this,'auth')">🔐 Authentification</a>
+  <div class="api-nav-section">Événements</div>
+  <a href="#ev-list" class="api-nav-item" onclick="scrollTo(this,'ev-list')"><span class="method m-get">GET</span>/events/</a>
+  <a href="#ev-detail" class="api-nav-item" onclick="scrollTo(this,'ev-detail')"><span class="method m-get">GET</span>/events/&lt;slug&gt;/</a>
+  <a href="#ev-featured" class="api-nav-item" onclick="scrollTo(this,'ev-featured')"><span class="method m-get">GET</span>/events/featured/</a>
+  <a href="#ev-upcoming" class="api-nav-item" onclick="scrollTo(this,'ev-upcoming')"><span class="method m-get">GET</span>/events/upcoming/</a>
+  <div class="api-nav-section">Catégories</div>
+  <a href="#cats" class="api-nav-item" onclick="scrollTo(this,'cats')"><span class="method m-get">GET</span>/categories/</a>
+  <div class="api-nav-section">Commandes</div>
+  <a href="#orders-list" class="api-nav-item" onclick="scrollTo(this,'orders-list')"><span class="method m-get">GET</span>/orders/</a>
+  <a href="#orders-create" class="api-nav-item" onclick="scrollTo(this,'orders-create')"><span class="method m-post">POST</span>/orders/</a>
+  <div class="api-nav-section">Billets</div>
+  <a href="#tickets" class="api-nav-item" onclick="scrollTo(this,'tickets')"><span class="method m-get">GET</span>/tickets/</a>
+  <a href="#promo" class="api-nav-item" onclick="scrollTo(this,'promo')"><span class="method m-post">POST</span>/promos/validate/</a>
+  <div class="api-nav-section">Scanner</div>
+  <a href="#scan" class="api-nav-item" onclick="scrollTo(this,'scan')"><span class="method m-post">POST</span>/scanner/scan/</a>
+  <a href="#scan-stats" class="api-nav-item" onclick="scrollTo(this,'scan-stats')"><span class="method m-get">GET</span>/scanner/stats/</a>
+  <div class="api-nav-section">Profil & Stats</div>
+  <a href="#me" class="api-nav-item" onclick="scrollTo(this,'me')"><span class="method m-get">GET</span>/me/</a>
+  <a href="#stats" class="api-nav-item" onclick="scrollTo(this,'stats')"><span class="method m-get">GET</span>/stats/</a>
+  <a href="#org-dash" class="api-nav-item" onclick="scrollTo(this,'org-dash')"><span class="method m-get">GET</span>/organizer/dashboard/</a>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<main class="api-main">
+
+  <!-- INTRO -->
+  <section id="intro">
+    <h1 style="font-family:'Outfit',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-.04em;margin-bottom:.5rem">
+      BilletiX API <span style="color:var(--lime);font-size:1rem;font-weight:600;vertical-align:middle;margin-left:.5rem">v1.0</span>
+    </h1>
+    <p style="color:var(--tx2);margin-bottom:2rem;line-height:1.7;max-width:680px">
+      API REST complète pour intégrer la billetterie BilletiX dans vos applications.
+      Supporte la liste d'événements, la création de commandes, la validation de billets QR,
+      le contrôle d'accès en temps réel et les statistiques organisateur.
+    </p>
+    <div class="base-url-bar">
+      <span style="color:var(--tx3);font-size:.72rem;font-family:var(--fb)">BASE URL</span>
+      <span>https://billetix.ma/api/v1/</span>
+      <button class="copy-btn" style="position:static;margin-left:auto" onclick="copyToClipboard('https://billetix.ma/api/v1/')">Copier</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2.5rem">
+      <div style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:1rem;text-align:center">
+        <div style="font-family:'Outfit',sans-serif;font-size:1.5rem;font-weight:800;color:var(--ac)">14</div>
+        <div style="font-size:.72rem;color:var(--tx3);margin-top:.2rem">Endpoints</div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:1rem;text-align:center">
+        <div style="font-family:'Outfit',sans-serif;font-size:1.5rem;font-weight:800;color:var(--lime)">JSON</div>
+        <div style="font-size:.72rem;color:var(--tx3);margin-top:.2rem">Format de réponse</div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:1rem;text-align:center">
+        <div style="font-family:'Outfit',sans-serif;font-size:1.5rem;font-weight:800;color:var(--green)">REST</div>
+        <div style="font-size:.72rem;color:var(--tx3);margin-top:.2rem">Architecture</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTH -->
+  <section id="auth" style="margin-bottom:2.5rem;padding-top:1rem">
+    <h2 style="font-family:'Outfit',sans-serif;font-size:1.3rem;font-weight:700;letter-spacing:-.03em;margin-bottom:.85rem">🔐 Authentification</h2>
+    <p style="color:var(--tx2);font-size:.88rem;margin-bottom:1rem;line-height:1.7">
+      L'API utilise l'authentification de session Django (cookie-based) ou Basic Auth.
+      Les endpoints publics (events, stats) ne nécessitent pas d'authentification.
+      Les endpoints privés (orders, scan) requièrent une session active.
+    </p>
+    <div class="code-block">
+<span class="p"># Login via session</span>
+<span class="k">POST</span> /accounts/login/
+<span class="n">Content-Type</span>: application/x-www-form-urlencoded
+
+username=<span class="s">votre_username</span>&password=<span class="s">votre_password</span>
+
+<span class="p"># Basic Auth (pour scripts)</span>
+<span class="n">Authorization</span>: Basic <span class="s">base64(username:password)</span>
+    </div>
+    <div style="background:var(--amber-bg);border:1px solid rgba(255,167,38,.2);border-radius:var(--r);padding:.85rem 1rem;margin-top:.85rem;font-size:.8rem;color:var(--amber)">
+      ⚠ En production, utilisez HTTPS obligatoirement. Les credentials ne transitent jamais en clair.
+    </div>
+  </section>
+
+  <!-- EVENT LIST -->
+  <section id="ev-list" style="padding-top:1rem">
+    <div class="endpoint-card">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method m-get">GET</span>
+        <span class="endpoint-path">/api/v1/events/</span>
+        <span class="endpoint-desc">Liste paginée des événements publiés</span>
+        <span style="margin-left:.5rem;color:var(--tx3);font-size:.75rem">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <p style="font-size:.82rem;color:var(--tx2);margin-bottom:1rem;line-height:1.6">
+          Retourne la liste paginée de tous les événements publiés, avec filtrage et recherche.
+        </p>
+        <h4 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tx3);margin-bottom:.6rem">Paramètres</h4>
+        <table class="param-table">
+          <thead><tr><th>Paramètre</th><th>Type</th><th>Requis</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td class="param-name">search</td><td class="param-type">string</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Recherche dans titre, ville, venue</td></tr>
+            <tr><td class="param-name">category</td><td class="param-type">string</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Slug de catégorie (ex: concerts)</td></tr>
+            <tr><td class="param-name">city</td><td class="param-type">string</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Filtrer par ville</td></tr>
+            <tr><td class="param-name">featured</td><td class="param-type">boolean</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Uniquement les événements à la une</td></tr>
+            <tr><td class="param-name">date_from</td><td class="param-type">date</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Date de début minimum (YYYY-MM-DD)</td></tr>
+            <tr><td class="param-name">date_to</td><td class="param-type">date</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Date de début maximum (YYYY-MM-DD)</td></tr>
+            <tr><td class="param-name">ordering</td><td class="param-type">string</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">start_datetime, -start_datetime, title</td></tr>
+            <tr><td class="param-name">page</td><td class="param-type">integer</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Numéro de page (défaut: 1, taille: 20)</td></tr>
+          </tbody>
+        </table>
+        <div class="tab-row" style="margin-top:1.25rem">
+          <div class="resp-tab active" onclick="switchTab(this,'ev-list-req')">Requête</div>
+          <div class="resp-tab" onclick="switchTab(this,'ev-list-resp')">Réponse 200</div>
+        </div>
+        <div id="ev-list-req" class="resp-panel active">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+<span class="k">GET</span> /api/v1/events/?search=afrobeat&city=Casablanca&ordering=start_datetime
+<span class="n">Accept</span>: application/json</div>
+        </div>
+        <div id="ev-list-resp" class="resp-panel">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+{
+  <span class="k">"count"</span>: <span class="n">42</span>,
+  <span class="k">"next"</span>: <span class="s">"https://billetix.ma/api/v1/events/?page=2"</span>,
+  <span class="k">"previous"</span>: <span class="n">null</span>,
+  <span class="k">"results"</span>: [
+    {
+      <span class="k">"id"</span>: <span class="s">"550e8400-e29b-41d4-a716-446655440000"</span>,
+      <span class="k">"title"</span>: <span class="s">"Afrobeat Night Summer Festival"</span>,
+      <span class="k">"slug"</span>: <span class="s">"afrobeat-night-summer-festival"</span>,
+      <span class="k">"category"</span>: { <span class="k">"name"</span>: <span class="s">"Concerts"</span>, <span class="k">"slug"</span>: <span class="s">"concerts"</span>, <span class="k">"icon"</span>: <span class="s">"🎵"</span> },
+      <span class="k">"organizer"</span>: { <span class="k">"company_name"</span>: <span class="s">"AfricaLive Events"</span> },
+      <span class="k">"city"</span>: <span class="s">"Casablanca"</span>,
+      <span class="k">"venue_name"</span>: <span class="s">"Stade Mohammed V"</span>,
+      <span class="k">"start_datetime"</span>: <span class="s">"2025-05-24T20:00:00+01:00"</span>,
+      <span class="k">"total_capacity"</span>: <span class="n">1500</span>,
+      <span class="k">"tickets_sold"</span>: <span class="n">847</span>,
+      <span class="k">"fill_rate"</span>: <span class="n">56.5</span>,
+      <span class="k">"min_price"</span>: <span class="n">180.00</span>,
+      <span class="k">"is_available"</span>: <span class="n">true</span>,
+      <span class="k">"is_featured"</span>: <span class="n">true</span>
+    }
+  ]
+}</div>
+        </div>
+        <div style="margin-top:1rem">
+          <button class="try-btn" onclick="tryEndpoint('GET','/api/v1/events/?page=1','ev-list-result')">▶ Tester en direct</button>
+          <div id="ev-list-result" style="margin-top:.75rem"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ORDERS CREATE -->
+  <section id="orders-create" style="padding-top:.5rem">
+    <div class="endpoint-card">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method m-post">POST</span>
+        <span class="endpoint-path">/api/v1/orders/</span>
+        <span class="auth-badge">🔐 Auth requise</span>
+        <span class="endpoint-desc">Créer une nouvelle commande</span>
+        <span style="margin-left:.5rem;color:var(--tx3);font-size:.75rem">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <h4 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tx3);margin-bottom:.6rem">Body (JSON)</h4>
+        <table class="param-table">
+          <thead><tr><th>Champ</th><th>Type</th><th>Requis</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td class="param-name">items</td><td class="param-type">array</td><td class="param-req">requis</td><td style="color:var(--tx2)">[{ticket_type_id, quantity}] — min 1</td></tr>
+            <tr><td class="param-name">buyer_name</td><td class="param-type">string</td><td class="param-req">requis</td><td style="color:var(--tx2)">Nom complet de l'acheteur</td></tr>
+            <tr><td class="param-name">buyer_email</td><td class="param-type">email</td><td class="param-req">requis</td><td style="color:var(--tx2)">Email pour envoi des billets</td></tr>
+            <tr><td class="param-name">buyer_phone</td><td class="param-type">string</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Téléphone (+212...)</td></tr>
+            <tr><td class="param-name">promo_code</td><td class="param-type">string</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Code promo (ex: SUMMER10)</td></tr>
+            <tr><td class="param-name">payment_method</td><td class="param-type">enum</td><td class="param-req">requis</td><td style="color:var(--tx2)">card | mobile_money | transfer</td></tr>
+          </tbody>
+        </table>
+        <div class="tab-row" style="margin-top:1.25rem">
+          <div class="resp-tab active" onclick="switchTab(this,'ord-req')">Requête</div>
+          <div class="resp-tab" onclick="switchTab(this,'ord-201')">Réponse 201</div>
+          <div class="resp-tab" onclick="switchTab(this,'ord-400')">Erreur 400</div>
+        </div>
+        <div id="ord-req" class="resp-panel active">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+<span class="k">POST</span> /api/v1/orders/
+<span class="n">Content-Type</span>: application/json
+
+{
+  <span class="k">"items"</span>: [
+    { <span class="k">"ticket_type_id"</span>: <span class="n">1</span>, <span class="k">"quantity"</span>: <span class="n">2</span> },
+    { <span class="k">"ticket_type_id"</span>: <span class="n">3</span>, <span class="k">"quantity"</span>: <span class="n">1</span> }
+  ],
+  <span class="k">"buyer_name"</span>: <span class="s">"Salma Aziz"</span>,
+  <span class="k">"buyer_email"</span>: <span class="s">"salma@example.ma"</span>,
+  <span class="k">"buyer_phone"</span>: <span class="s">"+212600123456"</span>,
+  <span class="k">"promo_code"</span>: <span class="s">"SUMMER10"</span>,
+  <span class="k">"payment_method"</span>: <span class="s">"card"</span>
+}</div>
+        </div>
+        <div id="ord-201" class="resp-panel">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+<span class="p">HTTP/1.1 201 Created</span>
+
+{
+  <span class="k">"id"</span>: <span class="s">"550e8400-e29b-41d4-a716-446655440001"</span>,
+  <span class="k">"reference"</span>: <span class="s">"BLX-3F7A9C2E"</span>,
+  <span class="k">"status"</span>: <span class="s">"confirmed"</span>,
+  <span class="k">"subtotal"</span>: <span class="s">"750.00"</span>,
+  <span class="k">"service_fees"</span>: <span class="s">"20.25"</span>,
+  <span class="k">"discount"</span>: <span class="s">"75.00"</span>,
+  <span class="k">"total"</span>: <span class="s">"695.25"</span>,
+  <span class="k">"tickets"</span>: [
+    {
+      <span class="k">"id"</span>: <span class="s">"3f7a9c2e-..."</span>,
+      <span class="k">"ticket_type_name"</span>: <span class="s">"Standard"</span>,
+      <span class="k">"qr_code"</span>: <span class="s">"/media/qrcodes/ticket_3f7a.png"</span>,
+      <span class="k">"status"</span>: <span class="s">"valid"</span>
+    }
+  ],
+  <span class="k">"confirmed_at"</span>: <span class="s">"2025-04-19T21:34:00+01:00"</span>
+}</div>
+        </div>
+        <div id="ord-400" class="resp-panel">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+<span class="p">HTTP/1.1 400 Bad Request</span>
+
+{ <span class="k">"error"</span>: <span class="s">"Stock insuffisant pour 'VIP'. Disponible: 2"</span> }
+
+<span class="p"># Ou validation error:</span>
+{
+  <span class="k">"items"</span>: [<span class="s">"Ce champ est obligatoire."</span>],
+  <span class="k">"buyer_email"</span>: [<span class="s">"Entrez une adresse e-mail valide."</span>]
+}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCANNER SCAN -->
+  <section id="scan" style="padding-top:.5rem">
+    <div class="endpoint-card">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method m-post">POST</span>
+        <span class="endpoint-path">/api/v1/scanner/scan/</span>
+        <span class="auth-badge">🔐 Auth requise</span>
+        <span class="endpoint-desc">Valider un billet QR</span>
+        <span style="margin-left:.5rem;color:var(--tx3);font-size:.75rem">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <p style="font-size:.82rem;color:var(--tx2);margin-bottom:1rem;line-height:1.6">
+          Valide un billet QR scanné sur site. Retourne le résultat instantanément.
+          Diffuse aussi le résultat via WebSocket à tous les clients connectés sur cet événement.
+        </p>
+        <table class="param-table">
+          <thead><tr><th>Champ</th><th>Type</th><th>Requis</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td class="param-name">qr_data</td><td class="param-type">string</td><td class="param-req">requis</td><td style="color:var(--tx2)">Contenu du QR code (ex: BILLETIX:uuid:ref:slug)</td></tr>
+            <tr><td class="param-name">event_slug</td><td class="param-type">string</td><td class="param-req">requis</td><td style="color:var(--tx2)">Slug de l'événement en cours</td></tr>
+            <tr><td class="param-name">gate</td><td class="param-type">string</td><td class="param-opt">optionnel</td><td style="color:var(--tx2)">Identifiant de la porte (A, B, VIP…)</td></tr>
+          </tbody>
+        </table>
+        <div class="tab-row" style="margin-top:1.25rem">
+          <div class="resp-tab active" onclick="switchTab(this,'scan-req')">Requête</div>
+          <div class="resp-tab" onclick="switchTab(this,'scan-ok')">✓ Valide (200)</div>
+          <div class="resp-tab" onclick="switchTab(this,'scan-dup')">⚠ Déjà scanné (200)</div>
+          <div class="resp-tab" onclick="switchTab(this,'scan-inv')">✗ Invalide (200)</div>
+        </div>
+        <div id="scan-req" class="resp-panel active">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+<span class="k">POST</span> /api/v1/scanner/scan/
+<span class="n">Content-Type</span>: application/json
+
+{
+  <span class="k">"qr_data"</span>: <span class="s">"BILLETIX:550e8400-e29b-41d4-a716-446655440000:BLX-3F7A:afrobeat-night"</span>,
+  <span class="k">"event_slug"</span>: <span class="s">"afrobeat-night-summer-festival"</span>,
+  <span class="k">"gate"</span>: <span class="s">"A"</span>
+}</div>
+        </div>
+        <div id="scan-ok" class="resp-panel">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+{
+  <span class="k">"result"</span>: <span class="s">"valid"</span>,
+  <span class="k">"message"</span>: <span class="s">"Billet valide ✓"</span>,
+  <span class="k">"holder_name"</span>: <span class="s">"Salma Aziz"</span>,
+  <span class="k">"ticket_type"</span>: <span class="s">"VIP"</span>,
+  <span class="k">"reference"</span>: <span class="s">"BLX-3F7A9C2E"</span>,
+  <span class="k">"gate"</span>: <span class="s">"A"</span>,
+  <span class="k">"scanned_at"</span>: <span class="s">"21:34"</span>
+}</div>
+        </div>
+        <div id="scan-dup" class="resp-panel">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+{
+  <span class="k">"result"</span>: <span class="s">"already_used"</span>,
+  <span class="k">"message"</span>: <span class="s">"Billet déjà scanné !"</span>,
+  <span class="k">"scanned_at"</span>: <span class="s">"20:15"</span>,
+  <span class="k">"holder_name"</span>: <span class="s">"Salma Aziz"</span>
+}</div>
+        </div>
+        <div id="scan-inv" class="resp-panel">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+{
+  <span class="k">"result"</span>: <span class="s">"invalid"</span>,
+  <span class="k">"message"</span>: <span class="s">"Billet introuvable ou invalide."</span>
+}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WEBSOCKET -->
+  <section id="scan-stats" style="padding-top:.5rem">
+    <div class="endpoint-card">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method m-get">GET</span>
+        <span class="endpoint-path">/api/v1/scanner/stats/&lt;event_slug&gt;/</span>
+        <span class="auth-badge">🔐 Auth requise</span>
+        <span class="endpoint-desc">Statistiques scan en temps réel</span>
+        <span style="margin-left:.5rem;color:var(--tx3);font-size:.75rem">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <p style="font-size:.82rem;color:var(--tx2);margin-bottom:1rem">
+          Retourne les statistiques de scan pour un événement.
+          Pour le temps réel, utilisez le WebSocket :
+        </p>
+        <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+<span class="p"># WebSocket — Scanner temps réel</span>
+<span class="k">const</span> ws = <span class="n">new</span> WebSocket(<span class="s">'wss://billetix.ma/ws/scanner/afrobeat-night-summer-festival/'</span>);
+
+ws.onmessage = (event) => {
+  <span class="k">const</span> data = JSON.parse(event.data);
+
+  <span class="k">if</span> (data.type === <span class="s">'scan_result'</span>) {
+    <span class="p">// { result, holder_name, ticket_type, gate, timestamp }</span>
+    console.log(data.result, data.holder_name);
+  }
+
+  <span class="k">if</span> (data.type === <span class="s">'stats_update'</span>) {
+    <span class="p">// { valid, invalid, already_used, capacity, fill_rate }</span>
+    updateDashboard(data);
+  }
+};
+
+<span class="p"># Heartbeat</span>
+setInterval(() => ws.send(JSON.stringify({ <span class="k">type</span>: <span class="s">'ping'</span> })), 30000);</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="stats" style="padding-top:.5rem">
+    <div class="endpoint-card">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method m-get">GET</span>
+        <span class="endpoint-path">/api/v1/stats/</span>
+        <span class="endpoint-desc">Statistiques publiques de la plateforme</span>
+        <span style="margin-left:.5rem;color:var(--tx3);font-size:.75rem">▼</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="tab-row">
+          <div class="resp-tab active" onclick="switchTab(this,'stats-resp')">Réponse</div>
+        </div>
+        <div id="stats-resp" class="resp-panel active">
+          <div class="code-block"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+{
+  <span class="k">"total_events"</span>: <span class="n">42</span>,
+  <span class="k">"total_tickets_sold"</span>: <span class="n">12847</span>,
+  <span class="k">"total_organizers"</span>: <span class="n">38</span>,
+  <span class="k">"categories_count"</span>: <span class="n">8</span>,
+  <span class="k">"cities"</span>: [<span class="s">"Agadir"</span>, <span class="s">"Casablanca"</span>, <span class="s">"Fès"</span>, <span class="s">"Marrakech"</span>, <span class="s">"Meknès"</span>, <span class="s">"Rabat"</span>]
+}</div>
+        </div>
+        <div style="margin-top:1rem">
+          <button class="try-btn" onclick="tryEndpoint('GET','/api/v1/stats/','stats-result')">▶ Tester en direct</button>
+          <div id="stats-result" style="margin-top:.75rem"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SDKs / Quick Start -->
+  <section style="margin-top:2rem;padding-top:.5rem">
+    <h2 style="font-family:'Outfit',sans-serif;font-size:1.3rem;font-weight:700;letter-spacing:-.03em;margin-bottom:1.25rem">Quick Start</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div>
+        <div style="font-size:.75rem;font-weight:700;color:var(--tx3);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.06em">JavaScript / Fetch</div>
+        <div class="code-block" style="font-size:.72rem"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+<span class="k">const</span> events = <span class="k">await</span> fetch(
+  <span class="s">'https://billetix.ma/api/v1/events/?city=Casablanca'</span>
+).then(r => r.json());
+
+console.log(events.results[<span class="n">0</span>].title);
+<span class="p">// "Afrobeat Night Summer Festival"</span></div>
+      </div>
+      <div>
+        <div style="font-size:.75rem;font-weight:700;color:var(--tx3);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.06em">Python / requests</div>
+        <div class="code-block" style="font-size:.72rem"><button class="copy-btn" onclick="copyBlock(this)">Copier</button>
+<span class="k">import</span> requests
+
+r = requests.get(
+    <span class="s">'https://billetix.ma/api/v1/events/'</span>,
+    params={<span class="s">'city'</span>: <span class="s">'Casablanca'</span>}
+)
+events = r.json()[<span class="s">'results'</span>]
+<span class="k">print</span>(events[<span class="n">0</span>][<span class="s">'title'</span>])</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</div>
+</div>
+
+<script>
+function toggle(header) {
+  const body = header.nextElementSibling;
+  const arrow = header.querySelector('span:last-child');
+  body.classList.toggle('open');
+  arrow.textContent = body.classList.contains('open') ? '▲' : '▼';
+}
+
+function switchTab(tab, panelId) {
+  const parent = tab.closest('.tab-row');
+  parent.querySelectorAll('.resp-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  const section = parent.nextElementSibling;
+  if (!section) return;
+  const panels = section.parentElement.querySelectorAll('.resp-panel');
+  panels.forEach(p => {
+    p.classList.toggle('active', p.id === panelId);
+  });
+}
+
+function scrollTo(link, id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelectorAll('.api-nav-item').forEach(a => a.classList.remove('active'));
+  link.classList.add('active');
+}
+
+function copyBlock(btn) {
+  const block = btn.closest('.code-block');
+  const text = block.innerText.replace('Copier\n', '').trim();
+  navigator.clipboard.writeText(text);
+  btn.textContent = '✓';
+  setTimeout(() => btn.textContent = 'Copier', 2000);
+}
+
+async function tryEndpoint(method, url, resultId) {
+  const container = document.getElementById(resultId);
+  container.innerHTML = '<div style="color:var(--tx3);font-size:.75rem">⏳ Requête en cours…</div>';
+  try {
+    const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    const data = await resp.json();
+    const status = resp.ok ? `<span class="status-ok">${resp.status} OK</span>` : `<span class="status-err">${resp.status}</span>`;
+    container.innerHTML = `
+      <div style="font-size:.72rem;color:var(--tx3);margin-bottom:.4rem">Réponse ${status}</div>
+      <div class="code-block" style="font-size:.72rem;max-height:300px;overflow-y:auto">
+        <pre>${JSON.stringify(data, null, 2)}</pre>
+      </div>`;
+  } catch (e) {
+    container.innerHTML = `<div style="color:var(--red);font-size:.78rem">Erreur: ${e.message}</div>`;
+  }
+}
+</script>
+{% endblock %}

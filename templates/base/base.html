@@ -1,0 +1,119 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}BilletiX{% endblock %} — Billetterie Premium</title>
+<link rel="manifest" href="{% static 'manifest.json' %}">
+<meta name="theme-color" content="#7c6aff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BilletiX">
+<link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+<meta name="description" content="{% block meta_desc %}BilletiX — Billets sécurisés en 90 secondes. Anti-fraude, remboursement garanti.{% endblock %}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/billetix.css' %}">
+{% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+{% if not hide_nav %}
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="{% url 'events:home' %}" class="nav-logo">Billet<span class="ac">i</span><span class="lime">X</span></a>
+    <div class="nav-links">
+      <a href="{% url 'events:list' %}" {% if request.resolver_match.url_name == 'list' %}class="active"{% endif %}>Événements</a>
+      <a href="{% url 'events:list' %}?category=concerts">Concerts</a>
+      <a href="{% url 'events:list' %}?category=festivals">Festivals</a>
+      <a href="{% url 'events:list' %}?category=sport">Sport</a>
+      <a href="{% url 'support:help_center' %}">Aide</a>
+      {% if request.user.is_authenticated and request.user.role == 'organizer' %}
+      <a href="{% url 'organizer:dashboard' %}">Mon espace</a>
+      {% elif request.user.is_authenticated and request.user.role == 'admin' %}
+      <a href="{% url 'dashboard_admin:dashboard' %}">Admin</a>
+      {% else %}
+      <a href="{% url 'organizer:setup' %}">Organisateurs</a>
+      {% endif %}
+    </div>
+    <div class="nav-ctas">
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'tickets:my_tickets' %}" class="btn btn-ghost">Mes billets</a>
+        <a href="{% url 'notifications:list' %}" style="position:relative;width:32px;height:32px;border-radius:50%;background:var(--bg3);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:14px" id="notifBtn" title="Notifications">🔔</a>
+        <a href="{% url 'accounts:profile' %}" class="nav-user" title="{{ request.user.get_full_name|default:request.user.username }}">{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}</a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn btn-ghost">Connexion</a>
+        <a href="{% url 'accounts:register' %}" class="btn btn-primary">S'inscrire</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+{% endif %}
+
+{% if messages %}
+<div style="position:fixed;top:80px;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:.5rem;max-width:380px">
+  {% for msg in messages %}
+  <div data-toast style="background:{% if msg.tags == 'success' %}var(--green-bg){% elif msg.tags == 'error' %}var(--red-bg){% else %}var(--bg3){% endif %};border:1px solid {% if msg.tags == 'success' %}rgba(34,211,160,.25){% elif msg.tags == 'error' %}rgba(255,71,87,.25){% else %}var(--line2){% endif %};border-radius:var(--r);padding:.75rem 1rem;font-size:.82rem;color:{% if msg.tags == 'success' %}var(--green){% elif msg.tags == 'error' %}var(--red){% else %}var(--tx){% endif %}">{{ msg }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-logo">Billet<span class="ac">i</span><span class="li">X</span></div>
+        <p class="footer-desc">La plateforme de billetterie événementielle premium pour le Maroc et l'Afrique francophone.</p>
+        <div class="footer-badges">
+          <span class="footer-badge">🔒 SSL</span>
+          <span class="footer-badge">✓ RGPD</span>
+          <span class="footer-badge">📱 Android</span>
+        </div>
+      </div>
+      <div class="footer-col"><h5>Acheteurs</h5><ul><li><a href="{% url 'events:list' %}">Événements</a></li><li><a href="{% url 'tickets:my_tickets' %}">Mes billets</a></li><li><a href="#">Remboursements</a></li><li><a href="#">Centre d'aide</a></li></ul></div>
+      <div class="footer-col"><h5>Organisateurs</h5><ul><li><a href="{% url 'organizer:setup' %}">Créer un événement</a></li><li><a href="#">Tarification</a></li><li><a href="#">API</a></li><li><a href="#">Docs</a></li></ul></div>
+      <div class="footer-col"><h5>Légal</h5><ul><li><a href="#">CGU · CGV</a></li><li><a href="#">Confidentialité</a></li><li><a href="#">Cookies</a></li><li><a href="#">Mentions légales</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><span>© 2025 BilletiX — Tous droits réservés</span><span>Casablanca, Maroc</span></div>
+  </div>
+</footer>
+
+<script src="{% static 'js/billetix.js' %}"></script>
+<script>setTimeout(()=>document.querySelectorAll('[data-toast]').forEach(t=>{t.style.transition='opacity .5s';t.style.opacity='0';setTimeout(()=>t.remove(),500);}),4500);</script>
+<script>
+// Notification badge
+(function(){
+  const btn = document.getElementById('notifBtn');
+  if(!btn) return;
+  fetch('/notifications/unread-count/', {credentials:'same-origin'})
+    .then(r=>r.ok?r.json():null)
+    .then(data=>{
+      if(data && data.count > 0){
+        const badge = document.createElement('span');
+        badge.style.cssText='position:absolute;top:-3px;right:-3px;background:var(--red);color:#fff;font-size:.55rem;font-weight:800;width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--bg)';
+        badge.textContent = data.count > 9 ? '9+' : data.count;
+        btn.appendChild(badge);
+      }
+    }).catch(()=>{});
+})();
+</script>
+{% block extra_js %}{% endblock %}
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/static/js/sw.js', { scope: '/scanner/' })
+    .then(reg => {
+      // Listen for messages from SW
+      navigator.serviceWorker.addEventListener('message', event => {
+        if (event.data?.type === 'SYNC_COMPLETE') {
+          console.log(`BilletiX SW: synced ${event.data.synced}/${event.data.total} offline scans`);
+        }
+      });
+    }).catch(err => console.log('SW registration failed:', err));
+}
+</script>
+</body>
+</html>

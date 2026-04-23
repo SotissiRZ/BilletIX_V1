@@ -1,0 +1,152 @@
+{% extends "base/base.html" %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div>
+    <div class="sb-org"><div class="sb-org-name">{{ request.user.organizer_profile.company_name }}</div><span class="sb-org-badge">⭐ PRO</span></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-group">Organisateur</div>
+    <a href="{% url 'organizer:dashboard' %}" class="sb-item"><span class="sb-item-icon">📊</span>Dashboard</a>
+    <a href="{% url 'organizer:event_list' %}" class="sb-item active"><span class="sb-item-icon">🎫</span>Mes événements</a>
+    <a href="{% url 'organizer:event_create' %}" class="sb-item"><span class="sb-item-icon">➕</span>Créer</a>
+    <div class="sb-group">Terrain</div>
+    <a href="{% url 'organizer:scanner_agents' %}" class="sb-item"><span class="sb-item-icon">📡</span>Scan live</a>
+    <div class="sb-group">Finance</div>
+    <a href="{% url 'organizer:finances' %}" class="sb-item"><span class="sb-item-icon">💰</span>Revenus</a>
+    <div class="sb-group">Compte</div>
+    <a href="{% url 'organizer:my_profile' %}" class="sb-item"><span class="sb-item-icon">⚙️</span>Mon profil</a>
+    <a href="{% url 'accounts:logout' %}" class="sb-item"><span class="sb-item-icon">🚪</span>Déconnexion</a>
+  </nav>
+</aside>
+
+<main class="dashboard-main">
+  <div class="db-topbar">
+    <div class="db-title">{{ event.title|truncatechars:40 }}</div>
+    <span class="badge {% if event.status == 'published' %}b-success{% elif event.status == 'draft' %}b-gray{% elif event.status == 'cancelled' %}b-danger{% else %}b-warn{% endif %}">{{ event.get_status_display }}</span>
+    {% if event.status == 'draft' %}<a href="{% url 'organizer:event_publish' event.pk %}" class="btn btn-lime btn-sm">🚀 Publier</a>{% endif %}
+    {% if event.status == 'published' %}<a href="{% url 'organizer:event_unpublish' event.pk %}" class="btn btn-ghost btn-sm">⏸ Dépublier</a>{% endif %}
+    <a href="{% url 'organizer:event_edit' event.pk %}" class="btn btn-ghost btn-sm">✏️ Modifier</a>
+    <a href="{% url 'events:detail' event.slug %}" target="_blank" class="btn btn-ghost btn-sm">👁 Voir</a>
+  </div>
+  <div class="db-content">
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kc:var(--ac)"><div class="kpi-label">Revenus</div><div class="kpi-value">{{ stats.revenue|floatformat:0 }} MAD</div></div>
+      <div class="kpi-card" style="--kc:var(--green)"><div class="kpi-label">Billets vendus</div><div class="kpi-value">{{ stats.tickets_sold }}</div></div>
+      <div class="kpi-card" style="--kc:var(--amber)"><div class="kpi-label">Remplissage</div><div class="kpi-value">{{ stats.fill_rate }}%</div></div>
+      <div class="kpi-card" style="--kc:#9b59b6"><div class="kpi-label">Commandes</div><div class="kpi-value">{{ stats.orders_count }}</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+      <!-- Info -->
+      <div class="data-table-wrap">
+        <div class="dt-header"><div class="dt-title">Informations</div></div>
+        <div style="padding:1rem;display:flex;flex-direction:column;gap:.5rem">
+
+          <div style="display:flex;justify-content:space-between;font-size:.82rem"><span style="color:var(--tx3)">Date</span><span>{{ event.start_datetime|date:"D d M Y · H\hi" }}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:.82rem"><span style="color:var(--tx3)">Lieu</span><span>{{ event.venue_name }}, {{ event.city }}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:.82rem"><span style="color:var(--tx3)">Catégorie</span><span>{{ event.category.icon }} {{ event.category.name }}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:.82rem"><span style="color:var(--tx3)">Format</span><span>{{ event.get_format_display }}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:.82rem"><span style="color:var(--tx3)">Capacité</span><span>{{ event.total_capacity }}</span></div>
+        </div>
+        <div style="padding:.75rem 1rem;border-top:1px solid var(--line);display:flex;gap:.45rem;flex-wrap:wrap">
+          <a href="{% url 'organizer:export_participants' event.pk %}?format=csv" class="btn btn-ghost btn-sm">⬇ Participants</a>
+          <a href="{% url 'organizer:export_orders' event.pk %}?format=csv" class="btn btn-ghost btn-sm">⬇ Commandes</a>
+          {% if event.status == 'published' %}<a href="{% url 'scanner:app' event.slug %}" class="btn btn-primary btn-sm" target="_blank">📡 Scanner</a>{% endif %}
+        </div>
+      </div>
+
+      <!-- Ticket types -->
+      <div class="data-table-wrap">
+        <div class="dt-header"><div class="dt-title">Types de billets</div><button onclick="document.getElementById('ttModal').style.display='flex'" class="btn btn-primary btn-sm">+ Ajouter</button></div>
+        <table>
+          <thead><tr><th>Nom</th><th>Prix</th><th>Stock</th><th>Vendus</th><th></th></tr></thead>
+          <tbody>
+            {% for tt in ticket_types %}
+            <tr>
+              <td><strong style="font-size:.8rem">{{ tt.name }}</strong><br><span class="badge b-gray" style="font-size:.58rem">{{ tt.get_type_display }}</span></td>
+              <td style="font-weight:600;font-size:.8rem">{% if tt.price == 0 %}<span style="color:var(--green)">Gratuit</span>{% else %}{{ tt.price }} MAD{% endif %}</td>
+              <td style="font-size:.8rem">{{ tt.quantity }}</td>
+              <td style="font-size:.8rem"><span style="color:{% if tt.sold > 0 %}var(--ac){% else %}var(--tx3){% endif %}">{{ tt.sold }}</span></td>
+              <td>
+                {% if tt.sold == 0 %}
+                <form method="post" action="{% url 'organizer:delete_ticket_type' event.pk tt.pk %}" style="display:inline" onsubmit="return confirm('Supprimer ?')">
+                  {% csrf_token %}<button type="submit" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:.75rem">✕</button>
+                </form>
+                {% else %}<span style="font-size:.65rem;color:var(--tx3)">verrouillé</span>{% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="text-align:center;padding:1.25rem;color:var(--tx3);font-size:.8rem">Aucun type. <button onclick="document.getElementById('ttModal').style.display='flex'" style="background:none;border:none;color:var(--ac);cursor:pointer;font-size:.8rem">+ Ajouter</button></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Orders -->
+    <div class="data-table-wrap">
+      <div class="dt-header"><div class="dt-title">Commandes ({{ stats.orders_count }})</div></div>
+      <table>
+        <thead><tr><th>Réf.</th><th>Client</th><th>Email</th><th>Téléphone</th><th>Montant</th><th>Promo</th><th>Date</th><th>Statut</th></tr></thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td style="color:var(--ac);font-weight:600;font-family:'Outfit',sans-serif;font-size:.8rem">{{ order.reference }}</td>
+            <td style="font-size:.8rem">{{ order.buyer_name }}</td>
+            <td style="color:var(--tx2);font-size:.73rem">{{ order.buyer_email }}</td>
+            <td style="color:var(--tx2);font-size:.73rem">{{ order.buyer_phone|default:'—' }}</td>
+            <td style="font-weight:600;font-size:.8rem">{{ order.total }} MAD</td>
+            <td><code style="font-size:.68rem;color:var(--lime)">{{ order.promo_code|default:'—' }}</code></td>
+            <td style="color:var(--tx2);font-size:.73rem">{{ order.created_at|date:"d M · H:i" }}</td>
+            <td><span class="badge {% if order.status == 'confirmed' %}b-success{% elif order.status == 'refunded' %}b-warn{% else %}b-gray{% endif %}">{{ order.get_status_display }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--tx3)">Aucune commande.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if event.status != 'cancelled' %}
+    <div style="margin-top:1.5rem;background:rgba(255,71,87,.04);border:1px solid rgba(255,71,87,.15);border-radius:var(--rl);padding:1.1rem">
+      <div style="font-size:.8rem;font-weight:700;color:var(--red);margin-bottom:.3rem">Zone dangereuse</div>
+      <div style="font-size:.77rem;color:var(--tx2);margin-bottom:.75rem">L'annulation notifiera tous les acheteurs.</div>
+      <a href="{% url 'organizer:event_cancel' event.pk %}" class="btn btn-danger btn-sm">Annuler l'événement</a>
+    </div>
+    {% endif %}
+  </div>
+</main>
+
+<!-- Ticket Type Modal -->
+<div id="ttModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;align-items:center;justify-content:center;padding:1rem">
+  <div class="card" style="width:100%;max-width:460px;padding:2rem;position:relative">
+    <button onclick="document.getElementById('ttModal').style.display='none'" style="position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--tx2);font-size:1.25rem;cursor:pointer">✕</button>
+    <div style="font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:1.2rem">Ajouter un type de billet</div>
+    <form method="post" action="{% url 'organizer:add_ticket_type' event.pk %}">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nom *</label><input type="text" name="name" class="form-input" placeholder="Standard, VIP…" required autofocus></div>
+        <div class="form-group"><label class="form-label">Type</label>
+          <select name="type" class="form-select"><option value="standard">Standard</option><option value="vip">VIP</option><option value="early_bird">Early Bird</option><option value="free">Gratuit</option><option value="group">Groupe</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Prix (MAD)</label><input type="number" name="price" class="form-input" value="0" min="0" step="1"></div>
+        <div class="form-group"><label class="form-label">Quantité *</label><input type="number" name="quantity" class="form-input" value="100" min="1" required></div>
+      </div>
+      <div class="form-group"><label class="form-label">Description</label><input type="text" name="description" class="form-input" placeholder="Accès VIP lounge, meet & greet…"></div>
+      <div class="form-group"><label class="form-label">Max par commande</label><input type="number" name="max_per_order" class="form-input" value="10" min="1"></div>
+      <div style="display:flex;gap:.65rem;margin-top:.5rem">
+        <button type="submit" class="btn btn-primary" style="border-radius:12px;flex:1">Ajouter</button>
+        <button type="button" onclick="document.getElementById('ttModal').style.display='none'" class="btn btn-ghost" style="border-radius:12px">Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

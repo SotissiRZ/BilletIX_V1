@@ -1,0 +1,172 @@
+version: '3.9'
+
+# ================================================================
+# BilletiX — Docker Compose
+# Services: web, celery, redis, postgres, nginx
+# ================================================================
+
+services:
+
+  # ─── PostgreSQL ─────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${DB_NAME:-billetix_db}
+      POSTGRES_USER: ${DB_USER:-billetix}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-billetix_secret}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-billetix}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - billetix_net
+
+  # ─── Redis ──────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - billetix_net
+
+  # ─── Django App ─────────────────────────────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+      - logs_data:/app/logs
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      DEBUG: ${DEBUG:-False}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: ${DB_NAME:-billetix_db}
+      DB_USER: ${DB_USER:-billetix}
+      DB_PASSWORD: ${DB_PASSWORD:-billetix_secret}
+      DB_HOST: db
+      DB_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-BilletiX <noreply@billetix.ma>}
+      CMI_MERCHANT_ID: ${CMI_MERCHANT_ID:-}
+      CMI_API_KEY: ${CMI_API_KEY:-}
+      CMI_STORE_KEY: ${CMI_STORE_KEY:-}
+    command: >
+      sh -c "
+        python manage.py migrate --noinput &&
+        python manage.py collectstatic --noinput &&
+        gunicorn billetix.wsgi
+          --bind 0.0.0.0:8000
+          --workers 3
+          --timeout 120
+          --log-level info
+      "
+    networks:
+      - billetix_net
+    expose:
+      - "8000"
+
+  # ─── Celery Worker ──────────────────────────────────────────
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - web
+      - redis
+    volumes:
+      - media_data:/app/media
+      - logs_data:/app/logs
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      DEBUG: ${DEBUG:-False}
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: ${DB_NAME:-billetix_db}
+      DB_USER: ${DB_USER:-billetix}
+      DB_PASSWORD: ${DB_PASSWORD:-billetix_secret}
+      DB_HOST: db
+      DB_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    command: celery -A billetix worker --loglevel=info --concurrency=2 -Q default,emails,notifications
+    networks:
+      - billetix_net
+
+  # ─── Celery Beat (Scheduler) ────────────────────────────────
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - celery
+      - redis
+    volumes:
+      - logs_data:/app/logs
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: ${DB_NAME:-billetix_db}
+      DB_USER: ${DB_USER:-billetix}
+      DB_PASSWORD: ${DB_PASSWORD:-billetix_secret}
+      DB_HOST: db
+      DB_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+    command: celery -A billetix beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    networks:
+      - billetix_net
+
+  # ─── Nginx (Reverse Proxy) ──────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_data:/var/www/static:ro
+      - media_data:/var/www/media:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    networks:
+      - billetix_net
+
+# ─── Volumes ────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  redis_data:
+  media_data:
+  static_data:
+  logs_data:
+
+# ─── Networks ───────────────────────────────────────────────
+networks:
+  billetix_net:
+    driver: bridge

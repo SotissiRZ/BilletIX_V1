@@ -1,0 +1,76 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Inscription{% endblock %}
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:6rem 1.5rem 3rem;position:relative;overflow:hidden">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 40% 30%,rgba(184,255,62,.08),transparent 55%),radial-gradient(ellipse at 80% 70%,rgba(124,106,255,.1),transparent 55%);pointer-events:none"></div>
+  <div style="width:100%;max-width:520px;position:relative;z-index:1">
+    <div style="text-align:center;margin-bottom:2.5rem">
+      <a href="{% url 'events:home' %}" style="font-family:'Outfit',sans-serif;font-size:1.8rem;font-weight:900;letter-spacing:-.04em;display:inline-block;margin-bottom:1.75rem;text-decoration:none;color:var(--tx)">Billet<span style="color:var(--ac)">i</span><span style="color:var(--lime)">X</span></a>
+      <h1 style="font-size:1.85rem;letter-spacing:-.04em;margin-bottom:.5rem">Créer un compte</h1>
+      <p style="color:var(--tx2);font-size:.92rem">Rejoignez BilletiX — gratuit, sans carte requise</p>
+    </div>
+    <div class="card" style="padding:2rem;border-color:var(--line2)">
+      {% if form.errors %}
+      <div class="form-error">
+        {% for field, errors in form.errors.items %}{% for e in errors %}{{ e }} {% endfor %}{% endfor %}
+      </div>
+      {% endif %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Prénom *</label>
+            <input type="text" name="first_name" class="form-input" placeholder="Prénom" required value="{{ form.first_name.value|default:'' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nom *</label>
+            <input type="text" name="last_name" class="form-input" placeholder="Nom" required value="{{ form.last_name.value|default:'' }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" name="email" class="form-input" placeholder="votre@email.com" required value="{{ form.email.value|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Téléphone</label>
+          <input type="tel" name="phone" class="form-input" placeholder="+212 6XX XXX XXX" value="{{ form.phone.value|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nom d'utilisateur *</label>
+          <input type="text" name="username" class="form-input" placeholder="votre_identifiant" required value="{{ form.username.value|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Je suis *</label>
+          <select name="role" class="form-select">
+            <option value="buyer">🎫 Acheteur — Je veux acheter des billets</option>
+            <option value="organizer">🎪 Organisateur — Je veux vendre des billets</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Mot de passe *</label>
+            <input type="password" name="password1" class="form-input" placeholder="••••••••" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirmer *</label>
+            <input type="password" name="password2" class="form-input" placeholder="••••••••" required>
+          </div>
+        </div>
+        <div class="form-checkbox" style="margin-bottom:1.25rem">
+          <input type="checkbox" id="cgu" required style="flex-shrink:0;margin-top:2px;accent-color:var(--ac)">
+          <label for="cgu">J'accepte les <a href="#">CGU</a> et la <a href="#">politique de confidentialité</a> de BilletiX.</label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" style="border-radius:14px;padding:.95rem;font-size:.95rem">
+          Créer mon compte
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </form>
+      <p style="text-align:center;margin-top:1.25rem;font-size:.83rem;color:var(--tx2)">
+        Déjà un compte ?
+        <a href="{% url 'accounts:login' %}" style="color:var(--ac);font-weight:600">Se connecter</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

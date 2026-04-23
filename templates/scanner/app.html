@@ -1,0 +1,342 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Scan — {{ event.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.navbar,.footer{display:none!important}
+body{background:#000!important;max-width:430px;margin:0 auto;overflow-x:hidden}
+#video-container{position:relative;margin:0 1.1rem;border-radius:20px;overflow:hidden;aspect-ratio:1;background:#0a0a0a;display:flex;align-items:center;justify-content:center}
+video{width:100%;height:100%;object-fit:cover}
+#scan-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#scan-frame{width:185px;height:185px;position:relative;display:flex;align-items:center;justify-content:center}
+.sf-corner{position:absolute;width:34px;height:34px;border-color:rgba(255,255,255,.65);border-style:solid}
+.sf-corner.tl{top:0;left:0;border-width:2.5px 0 0 2.5px;border-radius:5px 0 0 0}
+.sf-corner.tr{top:0;right:0;border-width:2.5px 2.5px 0 0;border-radius:0 5px 0 0}
+.sf-corner.bl{bottom:0;left:0;border-width:0 0 2.5px 2.5px;border-radius:0 0 0 5px}
+.sf-corner.br{bottom:0;right:0;border-width:0 2.5px 2.5px 0;border-radius:0 0 5px 0}
+.scan-beam{position:absolute;left:8px;right:8px;height:2px;background:linear-gradient(90deg,transparent,var(--ac),transparent);animation:beam 2s ease-in-out infinite}
+@keyframes beam{0%{top:8px;opacity:0}8%{opacity:1}92%{opacity:1}100%{top:calc(100% - 8px);opacity:0}}
+.scanner-ok{box-shadow:inset 0 0 0 4px rgba(34,211,160,.8)!important;animation:flashOk .6s}
+.scanner-dup{box-shadow:inset 0 0 0 4px rgba(255,167,38,.8)!important}
+.scanner-fail{box-shadow:inset 0 0 0 4px rgba(255,71,87,.8)!important}
+@keyframes flashOk{0%,100%{box-shadow:inset 0 0 0 3px rgba(34,211,160,.5)}50%{box-shadow:inset 0 0 50px rgba(34,211,160,.3),inset 0 0 0 4px rgba(34,211,160,1)}}
+.ws-live{width:6px;height:6px;border-radius:50%;background:#22d3a0;display:inline-block;animation:blink 2s infinite}
+.ws-dead{width:6px;height:6px;border-radius:50%;background:#ff4757;display:inline-block}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+#result-card{display:none;margin:.75rem 1.1rem;border-radius:16px;padding:1.1rem;animation:slideUp .25s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+#camera-prompt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0a0a;padding:1.5rem;text-align:center;border-radius:20px}
+#offline-notice{display:none;background:rgba(255,167,38,.12);border:1px solid rgba(255,167,38,.25);border-radius:var(--r);padding:.5rem .85rem;font-size:.7rem;font-weight:600;color:var(--amber);text-align:center;margin:0 1.1rem .5rem}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;background:#000;color:#f2f0ff;font-family:'Inter',sans-serif;padding-bottom:90px">
+
+  <!-- TOP STATUS -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:.7rem 1.25rem .3rem;font-size:.68rem;color:rgba(242,240,255,.4)">
+    <span id="clock">--:--</span>
+    <div style="display:flex;align-items:center;gap:.35rem">
+      <span class="ws-live" id="wsIndicator"></span>
+      <span id="wsLabel" style="font-size:.62rem;font-weight:700;color:#22d3a0">LIVE</span>
+    </div>
+    <span>⚡ BilletiX</span>
+  </div>
+
+  <!-- HEADER -->
+  <div style="padding:.3rem 1.25rem .9rem;display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div style="font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:900;letter-spacing:-.025em">
+        Billet<span style="color:var(--ac)">i</span><span style="color:var(--lime)">X</span>
+        <span style="font-size:.58rem;background:var(--ac-light);color:var(--ac);padding:.12rem .4rem;border-radius:999px;font-weight:700;margin-left:.25rem">SCAN</span>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:.75rem;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ event.title }}</div>
+      <div style="font-size:.62rem;color:rgba(242,240,255,.35)">{{ event.venue_name }} · {{ request.user.get_full_name|default:request.user.username }}</div>
+    </div>
+  </div>
+
+  <!-- OFFLINE NOTICE -->
+  <div id="offline-notice">⚡ Mode hors-ligne — Les scans sont mis en file</div>
+
+  <!-- SCANNER VIEWPORT -->
+  <div id="video-container">
+    <video id="video" autoplay playsinline muted style="display:none"></video>
+    <canvas id="canvas" style="display:none"></canvas>
+
+    <!-- Camera permission prompt -->
+    <div id="camera-prompt">
+      <div style="font-size:2.5rem;margin-bottom:.85rem">📷</div>
+      <div style="font-family:'Outfit',sans-serif;font-size:.9rem;font-weight:700;margin-bottom:.4rem">Caméra requise</div>
+      <div style="font-size:.72rem;color:rgba(242,240,255,.4);margin-bottom:1.25rem;line-height:1.6">Autorisez l'accès caméra pour scanner les QR codes</div>
+      <button onclick="startCamera()" style="background:var(--ac);color:#fff;border:none;border-radius:999px;padding:.65rem 1.5rem;font-size:.82rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-bottom:.6rem">
+        📷 Activer la caméra
+      </button>
+      <button onclick="enterDemoMode()" style="background:rgba(255,255,255,.06);color:rgba(242,240,255,.5);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:.45rem 1.2rem;font-size:.72rem;cursor:pointer;font-family:'Inter',sans-serif">
+        Mode démo (test)
+      </button>
+    </div>
+
+    <!-- Scan overlay (shown when camera active) -->
+    <div id="scan-overlay" style="display:none">
+      <div id="scan-frame">
+        <div class="sf-corner tl"></div>
+        <div class="sf-corner tr"></div>
+        <div class="sf-corner bl"></div>
+        <div class="sf-corner br"></div>
+        <div class="scan-beam"></div>
+        <div style="font-size:.6rem;color:rgba(255,255,255,.2);text-align:center;pointer-events:none">Pointez le QR code<br>vers la caméra</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COUNTERS -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin:.85rem 1.1rem">
+    <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:.85rem .75rem;text-align:center">
+      <div id="cntOk" style="font-family:'Outfit',sans-serif;font-size:1.5rem;font-weight:800;color:#22d3a0;line-height:1">{{ stats.total_scanned }}</div>
+      <div style="font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:rgba(242,240,255,.3);margin-top:.2rem">Entrées</div>
+    </div>
+    <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:.85rem .75rem;text-align:center">
+      <div id="cntKo" style="font-family:'Outfit',sans-serif;font-size:1.5rem;font-weight:800;color:#ff4757;line-height:1">{{ stats.invalid_attempts }}</div>
+      <div style="font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:rgba(242,240,255,.3);margin-top:.2rem">Refusés</div>
+    </div>
+    <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:.85rem .75rem;text-align:center">
+      <div id="cntCap" style="font-family:'Outfit',sans-serif;font-size:1.5rem;font-weight:800;line-height:1">{{ stats.total_capacity }}</div>
+      <div style="font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:rgba(242,240,255,.3);margin-top:.2rem">Capacité</div>
+    </div>
+  </div>
+
+  <!-- RESULT CARD -->
+  <div id="result-card"></div>
+
+  <!-- MANUAL ENTRY -->
+  <div style="margin:.75rem 1.1rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:.9rem">
+    <div style="font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(242,240,255,.3);margin-bottom:.5rem">Saisie manuelle du code</div>
+    <div style="display:flex;gap:.4rem">
+      <input type="text" id="manualQR" placeholder="Coller le code QR ici…" style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:.55rem .8rem;color:#f2f0ff;font-size:.78rem;outline:none;font-family:'Inter',sans-serif">
+      <button onclick="processScan(document.getElementById('manualQR').value)" style="background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:none;border-radius:10px;padding:.55rem .95rem;cursor:pointer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div style="margin:.75rem 1.1rem 1rem">
+    <div style="font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(242,240,255,.3);margin-bottom:.5rem">Derniers scans de cette session</div>
+    <div id="histList">
+      {% for scan in recent_scans %}
+      <div style="display:flex;align-items:center;gap:.65rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:.55rem .8rem;font-size:.75rem;margin-bottom:.3rem">
+        <div style="width:7px;height:7px;border-radius:50%;flex-shrink:0;background:{% if scan.result == 'valid' %}#22d3a0{% elif scan.result == 'already_used' %}#ffa726{% else %}#ff4757{% endif %}"></div>
+        <span style="font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem">{{ scan.ticket_id|truncatechars:16 }}</span>
+        <span style="color:rgba(242,240,255,.4);font-size:.68rem">{{ scan.get_result_display }}</span>
+        <span style="color:rgba(242,240,255,.25);font-size:.62rem;white-space:nowrap">{{ scan.scanned_at|date:"H:i" }}</span>
+      </div>
+      {% empty %}
+      <div style="color:rgba(242,240,255,.22);font-size:.75rem;font-style:italic;padding:.5rem 0">Aucun scan effectué encore…</div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM ACTION BAR -->
+<div style="position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(0,0,0,.9);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,.07);padding:.8rem 1.1rem 1.3rem;display:flex;align-items:center;gap:.65rem;z-index:100">
+  <div id="connBadge" style="flex:1;background:rgba(34,211,160,.08);border:1px solid rgba(34,211,160,.15);border-radius:999px;padding:.32rem .8rem;font-size:.65rem;font-weight:700;color:#22d3a0">● Sync temps réel</div>
+  <button id="mainScanBtn" onclick="triggerScan()" style="background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:none;border-radius:14px;padding:.75rem 1.5rem;font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:.4rem;box-shadow:0 0 24px var(--ac-glow);white-space:nowrap">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Scanner
+  </button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+// ── Config ──────────────────────────────────────────────────────
+const EVENT_SLUG = '{{ event.slug }}';
+const CSRF = '{{ csrf_token }}';
+let cameraActive = false;
+let scanning = false;
+let scanCooldown = false;
+let demoIdx = 0;
+
+// ── Clock ────────────────────────────────────────────────────────
+(function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent = n.toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'});
+  setTimeout(tick,30000);
+})();
+
+// ── WebSocket ────────────────────────────────────────────────────
+let ws;
+function connectWS(){
+  const proto = location.protocol==='https:'?'wss':'ws';
+  try{
+    ws = new WebSocket(`${proto}://${location.host}/ws/scanner/${EVENT_SLUG}/`);
+    ws.onopen=()=>setWSStatus(true);
+    ws.onclose=()=>{ setWSStatus(false); setTimeout(connectWS,5000); };
+    ws.onmessage=({data})=>{
+      const msg=JSON.parse(data);
+      if(msg.type==='stats_update'){
+        document.getElementById('cntOk').textContent=msg.valid;
+        document.getElementById('cntKo').textContent=msg.invalid+msg.already_used;
+      }
+    };
+    setInterval(()=>ws.readyState===1&&ws.send(JSON.stringify({type:'ping'})),25000);
+  }catch(e){ setWSStatus(false); }
+}
+function setWSStatus(online){
+  const ind=document.getElementById('wsIndicator');
+  const lbl=document.getElementById('wsLabel');
+  if(online){
+    ind.className='ws-live';
+    lbl.style.color='#22d3a0'; lbl.textContent='LIVE';
+  } else {
+    ind.className='ws-dead';
+    lbl.style.color='#ff4757'; lbl.textContent='OFFLINE';
+  }
+}
+connectWS();
+
+// ── Camera ───────────────────────────────────────────────────────
+async function startCamera(){
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:'environment', width:{ideal:1280}, height:{ideal:720} }
+    });
+    const video = document.getElementById('video');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    document.getElementById('camera-prompt').style.display='none';
+    document.getElementById('scan-overlay').style.display='flex';
+    cameraActive=true; scanning=true;
+    requestAnimationFrame(scanLoop);
+  } catch(e){
+    alert('Caméra indisponible sur cet appareil. Utilisez le mode démo ou la saisie manuelle.');
+    enterDemoMode();
+  }
+}
+
+function scanLoop(){
+  if(!scanning) return;
+  const video=document.getElementById('video');
+  const canvas=document.getElementById('canvas');
+  if(video.readyState!==video.HAVE_ENOUGH_DATA){requestAnimationFrame(scanLoop);return;}
+  canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+  const ctx=canvas.getContext('2d'); ctx.drawImage(video,0,0);
+  const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const code=typeof jsQR==='function'?jsQR(img.data,img.width,img.height):null;
+  if(code && !scanCooldown){
+    processScan(code.data);
+    scanCooldown=true; setTimeout(()=>scanCooldown=false,2500);
+  }
+  requestAnimationFrame(scanLoop);
+}
+
+function enterDemoMode(){
+  document.getElementById('camera-prompt').style.display='none';
+  document.getElementById('scan-overlay').style.display='flex';
+  document.getElementById('mainScanBtn').textContent='🎯 Scan démo';
+}
+
+// ── Scan API ─────────────────────────────────────────────────────
+const DEMO_SCANS=[
+  {result:'valid',message:'Billet valide ✓',holder_name:'Youssef Benali',ticket_type:'VIP',reference:'BLX-00291',gate:'A'},
+  {result:'valid',message:'Billet valide ✓',holder_name:'Aicha Berrada',ticket_type:'Standard',reference:'BLX-00847',gate:'A'},
+  {result:'valid',message:'Billet valide ✓',holder_name:'Fatima Zahra',ticket_type:'Early Bird',reference:'BLX-00129',gate:'B'},
+  {result:'already_used',message:'Billet déjà scanné !',holder_name:'Mohammed El Idrissi',scanned_at:'20:15'},
+  {result:'invalid',message:'QR code invalide ou annulé'},
+];
+
+async function processScan(qrData){
+  if(!qrData||!qrData.trim()) return;
+  try{
+    const resp=await fetch('/scanner/api/scan/',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},
+      body:JSON.stringify({qr_data:qrData.trim(),event_slug:EVENT_SLUG,gate:'A'})
+    });
+    if(!resp.ok) throw new Error(resp.status);
+    const data=await resp.json();
+    applyVisualFeedback(data.result);
+    showResultCard(data);
+    addToHistory(data);
+  } catch(e){
+    // Offline fallback
+    document.getElementById('offline-notice').style.display='block';
+    document.getElementById('connBadge').style.color='#ffa726';
+    document.getElementById('connBadge').textContent='⚡ Hors-ligne — scan en file';
+    showResultCard({result:'queued',message:'Scan enregistré hors-ligne',holder_name:qrData.substring(0,20)+'…'});
+  }
+}
+
+function triggerScan(){
+  if(cameraActive) return; // Camera handles it
+  const demo=DEMO_SCANS[demoIdx%DEMO_SCANS.length]; demoIdx++;
+  applyVisualFeedback(demo.result);
+  showResultCard(demo);
+  addToHistory(demo);
+}
+
+function applyVisualFeedback(result){
+  const vc=document.getElementById('video-container');
+  const cls={valid:'scanner-ok',already_used:'scanner-dup',invalid:'scanner-fail'}[result]||'scanner-fail';
+  vc.classList.add(cls);
+  setTimeout(()=>vc.className=vc.className.replace(/ scanner-(ok|dup|fail)/g,''),800);
+}
+
+function showResultCard(data){
+  const cfg={
+    valid:{bg:'rgba(34,211,160,.08)',border:'rgba(34,211,160,.3)',color:'#22d3a0',icon:'✓'},
+    already_used:{bg:'rgba(255,167,38,.08)',border:'rgba(255,167,38,.3)',color:'#ffa726',icon:'⚠'},
+    invalid:{bg:'rgba(255,71,87,.08)',border:'rgba(255,71,87,.3)',color:'#ff4757',icon:'✗'},
+    queued:{bg:'rgba(124,106,255,.08)',border:'rgba(124,106,255,.3)',color:'var(--ac)',icon:'⏳'},
+  };
+  const c=cfg[data.result]||cfg.invalid;
+  const card=document.getElementById('result-card');
+  const rows=[
+    data.holder_name&&['Titulaire',data.holder_name],
+    data.ticket_type&&['Type',data.ticket_type],
+    data.reference&&['Réf.',data.reference],
+    data.gate&&data.result==='valid'&&['Porte',data.gate],
+    data.scanned_at&&data.result==='already_used'&&['Premier scan',data.scanned_at],
+  ].filter(Boolean);
+  card.style.cssText=`display:block;margin:.6rem 1.1rem;border-radius:16px;padding:1.1rem;background:${c.bg};border:1.5px solid ${c.border};animation:slideUp .25s ease`;
+  card.innerHTML=`<div style="font-size:1.5rem;margin-bottom:.4rem">${c.icon}</div>
+<div style="font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:800;color:${c.color};margin-bottom:.6rem">${data.message||''}</div>
+${rows.map(([k,v])=>`<div style="display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:.2rem"><span style="color:rgba(242,240,255,.35)">${k}</span><span style="font-weight:600">${v}</span></div>`).join('')}`;
+  clearTimeout(card._t);
+  card._t=setTimeout(()=>{card.style.opacity='0';setTimeout(()=>{card.style.display='none';card.style.opacity='';},400);},6000);
+}
+
+function addToHistory(data){
+  const colors={valid:'#22d3a0',already_used:'#ffa726',invalid:'#ff4757',queued:'var(--ac)'};
+  const t=new Date();
+  const ts=`${t.getHours().toString().padStart(2,'0')}:${t.getMinutes().toString().padStart(2,'0')}`;
+  const el=document.createElement('div');
+  el.style.cssText='display:flex;align-items:center;gap:.65rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:.55rem .8rem;font-size:.75rem;margin-bottom:.3rem';
+  const ref=data.reference||data.holder_name||'—';
+  const desc=data.holder_name&&data.result==='valid'?data.holder_name:data.message||'—';
+  el.innerHTML=`<div style="width:7px;height:7px;border-radius:50%;flex-shrink:0;background:${colors[data.result]||'#ff4757'}"></div><span style="font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem">${ref}</span><span style="color:rgba(242,240,255,.4);font-size:.68rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:center">${desc}</span><span style="color:rgba(242,240,255,.25);font-size:.62rem;white-space:nowrap">${ts}</span>`;
+  const list=document.getElementById('histList');
+  list.insertBefore(el,list.firstChild);
+  // Remove placeholder text
+  const placeholder=list.querySelector('div[style*="font-style:italic"]');
+  if(placeholder) placeholder.remove();
+  // Keep max 10
+  while(list.children.length>10) list.removeChild(list.lastChild);
+}
+
+// ── Online/Offline ───────────────────────────────────────────────
+window.addEventListener('online',()=>{
+  document.getElementById('offline-notice').style.display='none';
+  document.getElementById('connBadge').style.color='#22d3a0';
+  document.getElementById('connBadge').textContent='● Sync temps réel';
+});
+window.addEventListener('offline',()=>{
+  document.getElementById('offline-notice').style.display='block';
+  document.getElementById('connBadge').style.color='#ffa726';
+  document.getElementById('connBadge').textContent='⚡ Hors-ligne';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Dashboard — {{ org.company_name }}{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+
+{% block content %}
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div>
+    <div class="sb-org">
+      <div class="sb-org-name">{{ org.company_name }}</div>
+      <span class="sb-org-badge">⭐ PRO</span>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-group">Principal</div>
+    <a href="{% url 'organizer:dashboard' %}" class="sb-item active"><span class="sb-item-icon">📊</span>Dashboard</a>
+    <a href="{% url 'organizer:event_list' %}" class="sb-item"><span class="sb-item-icon">🎫</span>Mes événements</a>
+    <a href="#" class="sb-item"><span class="sb-item-icon">🛒</span>Commandes<span class="sb-item-badge">{{ stats.pending_orders }}</span></a>
+    <a href="#" class="sb-item"><span class="sb-item-icon">👥</span>Participants</a>
+    <div class="sb-group">Terrain</div>
+    <a href="{% url 'organizer:scanner_agents' %}" class="sb-item"><span class="sb-item-icon">📡</span>Scan live</a>
+    <div class="sb-group">Croissance</div>
+    <a href="#" class="sb-item"><span class="sb-item-icon">🏷️</span>Codes promo</a>
+    <a href="#" class="sb-item"><span class="sb-item-icon">📢</span>Campagnes</a>
+    <a href="#" class="sb-item"><span class="sb-item-icon">🔗</span>Affiliation</a>
+    <div class="sb-group">Finance</div>
+    <a href="#" class="sb-item"><span class="sb-item-icon">💰</span>Revenus</a>
+    <a href="#" class="sb-item"><span class="sb-item-icon">↩️</span>Remboursements</a>
+    <div class="sb-group">Compte</div>
+    <a href="{% url 'accounts:profile' %}" class="sb-item"><span class="sb-item-icon">⚙️</span>Paramètres</a>
+    <a href="#" class="sb-item"><span class="sb-item-icon">👤</span>Équipe</a>
+    <a href="{% url 'accounts:logout' %}" class="sb-item"><span class="sb-item-icon">🚪</span>Déconnexion</a>
+  </nav>
+  <div class="sb-footer">BilletiX v2.4 · © 2025</div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<main class="dashboard-main">
+  <div class="db-topbar">
+    <div class="db-title">Dashboard organisateur</div>
+    <div class="db-sync"><span class="sync-dot"></span>Synchronisé</div>
+    <a href="{% url 'events:home' %}" class="btn btn-ghost btn-sm">← Site public</a>
+    <a href="{% url 'organizer:event_create' %}" class="btn btn-primary btn-sm">+ Créer un événement</a>
+  </div>
+
+  <div class="db-content">
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kc:var(--ac)">
+        <div class="kpi-label">Chiffre d'affaires</div>
+        <div class="kpi-value">{{ stats.total_revenue|floatformat:0 }} MAD</div>
+        <div class="kpi-trend trend-up">↑ Ce mois</div>
+      </div>
+      <div class="kpi-card" style="--kc:var(--green)">
+        <div class="kpi-label">Billets vendus</div>
+        <div class="kpi-value">{{ stats.tickets_sold }}</div>
+        <div class="kpi-trend trend-up">↑ En hausse</div>
+      </div>
+      <div class="kpi-card" style="--kc:var(--amber)">
+        <div class="kpi-label">Événements actifs</div>
+        <div class="kpi-value">{{ stats.active_events }}</div>
+        <div class="kpi-sub">{{ stats.total_events }} au total</div>
+      </div>
+      <div class="kpi-card" style="--kc:#9b59b6">
+        <div class="kpi-label">Net à reverser</div>
+        <div class="kpi-value" style="color:var(--green)">{{ stats.net_revenue|floatformat:0 }} MAD</div>
+        <div class="kpi-sub">Commission {{ org.commission_rate }}%</div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart-area" style="margin-bottom:1.5rem">
+      <div class="chart-head">
+        <div class="chart-title">Ventes — 7 derniers jours</div>
+        <div class="tab-group">
+          <button class="tab-btn active" id="tab7j" onclick="switchTab(this,'7j')">7j</button>
+          <button class="tab-btn" id="tab30j" onclick="switchTab(this,'30j')">30j</button>
+        </div>
+      </div>
+      <div class="bars-container" id="chartBars">
+        {% for d in sales_data %}
+        <div class="bar-wrapper">
+          <div class="bar-fill" style="height:{{ d.count|add:'4' }}px;min-height:4px;max-height:120px" title="{{ d.count }} ventes">
+            {% if d.count > 0 %}<span class="bar-value">{{ d.count }}</span>{% endif %}
+          </div>
+          <span class="bar-label">{{ d.day }}</span>
+        </div>
+        {% empty %}
+        {% for i in "1234567"|make_list %}
+        <div class="bar-wrapper">
+          <div class="bar-fill" style="height:4px;min-height:4px"></div>
+          <span class="bar-label">J{{ forloop.counter }}</span>
+        </div>
+        {% endfor %}
+        {% endfor %}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)">
+        <div style="font-size:.75rem;color:var(--tx2)">Panier moyen <strong style="color:var(--tx)">—</strong></div>
+        <div style="font-size:.75rem;color:var(--tx2)">Taux conversion <strong style="color:var(--tx)">—</strong></div>
+        <div style="font-size:.75rem;color:var(--tx2)">Canal principal <strong style="color:var(--tx)">Mobile</strong></div>
+      </div>
+    </div>
+
+    <!-- EVENTS TABLE -->
+    <div class="data-table-wrap" style="margin-bottom:1.5rem">
+      <div class="dt-header">
+        <div class="dt-title">Événements actifs</div>
+        <a href="{% url 'organizer:event_create' %}" class="btn btn-primary btn-sm">+ Créer</a>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Événement</th><th>Date</th><th>Billets vendus</th><th>Remplissage</th><th>Statut</th><th></th>
+        </tr></thead>
+        <tbody>
+          {% for event in events %}
+          <tr>
+            <td><strong style="font-family:'Outfit',sans-serif">{{ event.title }}</strong></td>
+            <td style="color:var(--tx2)">{{ event.start_datetime|date:"d M Y" }}</td>
+            <td>{{ event.tickets_sold }} / {{ event.total_capacity }}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:.4rem">
+                <div class="prog-mini"><div class="prog-fill" style="width:{{ event.fill_rate }}%"></div></div>
+                <span style="font-size:.7rem;color:var(--tx2)">{{ event.fill_rate }}%</span>
+              </div>
+            </td>
+            <td>
+              <span class="badge {% if event.status == 'published' %}b-success{% elif event.status == 'draft' %}b-gray{% elif event.status == 'cancelled' %}b-danger{% else %}b-warn{% endif %}">
+                {{ event.get_status_display }}
+              </span>
+            </td>
+            <td>
+              <a href="{% url 'organizer:event_detail' event.pk %}" class="btn btn-ghost btn-sm">Gérer</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;padding:2.5rem;color:var(--tx3)">
+            Aucun événement actif.
+            <a href="{% url 'organizer:event_create' %}" style="color:var(--ac);font-weight:600">Créer votre premier événement →</a>
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- RECENT ORDERS -->
+    <div class="data-table-wrap">
+      <div class="dt-header"><div class="dt-title">Commandes récentes</div></div>
+      <table>
+        <thead><tr>
+          <th>Référence</th><th>Client</th><th>Événement</th><th>Montant</th><th>Date</th><th>Statut</th>
+        </tr></thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td style="color:var(--ac);font-weight:600;font-family:'Outfit',sans-serif">{{ order.reference }}</td>
+            <td>{{ order.buyer_name }}</td>
+            <td style="color:var(--tx2)">{{ order.event.title|truncatechars:28 }}</td>
+            <td style="font-weight:600">{{ order.total }} MAD</td>
+            <td style="color:var(--tx2)">{{ order.created_at|date:"d M · H:i" }}</td>
+            <td>
+              <span class="badge {% if order.status == 'confirmed' %}b-success{% elif order.status == 'refunded' %}b-warn{% else %}b-gray{% endif %}">
+                {{ order.get_status_display }}
+              </span>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--tx3)">Aucune commande pour le moment.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</main>
+
+{% block extra_js %}
+<script>
+function switchTab(el, period) {
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base/base.html" %}
+{% block title %}Mon profil organisateur{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div></div>
+  <nav class="sb-nav">
+    <a href="{% url 'organizer:dashboard' %}" class="sb-item"><span class="sb-item-icon">📊</span>Dashboard</a>
+    <a href="{% url 'organizer:event_list' %}" class="sb-item"><span class="sb-item-icon">🎫</span>Mes événements</a>
+    <a href="{% url 'organizer:my_profile' %}" class="sb-item active"><span class="sb-item-icon">⚙️</span>Mon profil</a>
+    <a href="{% url 'accounts:logout' %}" class="sb-item"><span class="sb-item-icon">🚪</span>Déconnexion</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar"><div class="db-title">Profil organisateur</div></div>
+  <div class="db-content" style="max-width:680px">
+    <div class="card" style="padding:2rem">
+      <div style="display:flex;align-items:center;gap:1.1rem;margin-bottom:1.75rem;padding-bottom:1.25rem;border-bottom:1px solid var(--line)">
+        <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--lime));display:flex;align-items:center;justify-content:center;font-family:'Outfit',sans-serif;font-size:1.2rem;font-weight:800;color:#fff;flex-shrink:0">{{ org.company_name|first|upper }}</div>
+        <div>
+          <div style="font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:700">{{ org.company_name }}</div>
+          <div style="font-size:.78rem;color:var(--tx2)">{{ request.user.email }}</div>
+          <span class="badge {% if org.status == 'approved' %}b-success{% elif org.status == 'pending' %}b-warn{% else %}b-danger{% endif %}">{{ org.get_status_display }}</span>
+        </div>
+      </div>
+      {% if messages %}{% for msg in messages %}<div class="form-success">{{ msg }}</div>{% endfor %}{% endif %}
+      <form method="post" enctype="multipart/form-data">{% csrf_token %}
+        <div class="form-group"><label class="form-label">Nom de l'organisation *</label><input type="text" name="company_name" class="form-input" value="{{ org.company_name }}" required></div>
+        <div class="form-group"><label class="form-label">Description</label><textarea name="description" class="form-input">{{ org.description }}</textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Site web</label><input type="url" name="website" class="form-input" value="{{ org.website }}"></div>
+          <div class="form-group"><label class="form-label">Téléphone</label><input type="tel" name="phone" class="form-input" value="{{ org.phone }}"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Logo</label><input type="file" name="logo" class="form-input" accept="image/*"></div>
+        <div style="background:var(--bg3);border-radius:var(--r);padding:.85rem 1rem;margin-bottom:1.25rem;font-size:.82rem">
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--tx3)">Taux de commission</span><span style="font-weight:600;color:var(--ac)">{{ org.commission_rate }}%</span></div>
+          <div style="display:flex;justify-content:space-between;margin-top:.3rem"><span style="color:var(--tx3)">Revenus totaux générés</span><span style="font-weight:600">{{ org.total_revenue }} MAD</span></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="border-radius:12px;padding:.85rem 2rem">Sauvegarder</button>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}

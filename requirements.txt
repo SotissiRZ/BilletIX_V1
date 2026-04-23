@@ -1,0 +1,42 @@
+# =====================================================
+# BilletiX — Requirements
+# =====================================================
+
+# Core
+Django==5.0.6
+python-decouple==3.8
+
+# REST API
+djangorestframework==3.15.2
+django-cors-headers==4.3.1
+
+# Static files
+whitenoise==6.7.0
+
+# Images & QR codes
+Pillow==10.3.0
+qrcode==7.4.2
+
+# Database (production)
+psycopg2-binary==2.9.9      # PostgreSQL
+
+# Cache & Task queue (optional but recommended)
+redis==5.0.4
+celery==5.4.0
+django-redis==5.4.0
+
+# Security
+django-ratelimit==4.1.0
+
+# Email
+sendgrid==6.11.0             # SendGrid (optional)
+
+# Dev tools
+django-debug-toolbar==4.4.2
+
+# Testing
+coverage==7.5.3
+factory-boy==3.3.0
+
+# Deployment
+gunicorn==22.0.0

@@ -1,0 +1,61 @@
+{% extends "base/base.html" %}
+{% block title %}Contacter le support{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;padding:7rem 5vw 4rem">
+  <a href="{% url 'support:help_center' %}" style="font-size:.82rem;color:var(--ac);display:inline-flex;align-items:center;gap:.4rem;margin-bottom:1.75rem">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    Centre d'aide
+  </a>
+  <h1 style="font-size:1.75rem;letter-spacing:-.04em;margin-bottom:.4rem">Contacter le support</h1>
+  <p style="color:var(--tx2);font-size:.9rem;margin-bottom:2rem">Notre équipe vous répond sous 24h.</p>
+  <div class="card" style="padding:2rem">
+    {% if messages %}
+    {% for msg in messages %}
+    <div class="form-success">{{ msg }}</div>
+    {% endfor %}
+    {% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nom *</label>
+          <input type="text" name="name" class="form-input" value="{{ request.user.get_full_name }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" name="email" class="form-input" value="{{ request.user.email }}" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catégorie</label>
+        <select name="category" class="form-select">
+          <option value="ticket">🎫 Problème de billet</option>
+          <option value="payment">💳 Paiement</option>
+          <option value="refund">↩️ Remboursement</option>
+          <option value="event">📅 Question événement</option>
+          <option value="account">👤 Mon compte</option>
+          <option value="technical">🔧 Problème technique</option>
+          <option value="other">💬 Autre</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Référence commande (optionnel)</label>
+        <input type="text" name="order_reference" class="form-input" placeholder="BLX-XXXXXXXX" style="text-transform:uppercase">
+        <div class="form-hint">Si votre demande concerne une commande spécifique</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sujet *</label>
+        <input type="text" name="subject" class="form-input" placeholder="Résumez votre problème en quelques mots" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message *</label>
+        <textarea name="message" class="form-input" rows="5" placeholder="Décrivez votre problème en détail. Plus vous êtes précis, plus vite nous pourrons vous aider." required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" style="border-radius:14px;padding:.9rem;font-size:.95rem">
+        Envoyer ma demande
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

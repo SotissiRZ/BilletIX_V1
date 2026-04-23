@@ -1,0 +1,51 @@
+{% extends "base/base.html" %}
+{% block title %}Revenus{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div></div>
+  <nav class="sb-nav">
+    <a href="{% url 'organizer:dashboard' %}" class="sb-item"><span class="sb-item-icon">📊</span>Dashboard</a>
+    <a href="{% url 'organizer:event_list' %}" class="sb-item"><span class="sb-item-icon">🎫</span>Mes événements</a>
+    <a href="{% url 'organizer:finances' %}" class="sb-item active"><span class="sb-item-icon">💰</span>Revenus</a>
+    <a href="{% url 'organizer:my_profile' %}" class="sb-item"><span class="sb-item-icon">⚙️</span>Mon profil</a>
+    <a href="{% url 'accounts:logout' %}" class="sb-item"><span class="sb-item-icon">🚪</span>Déconnexion</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar"><div class="db-title">Revenus & Reversements</div></div>
+  <div class="db-content">
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kc:var(--ac)"><div class="kpi-label">Brut total</div><div class="kpi-value">{{ stats.gross|floatformat:0 }} MAD</div></div>
+      <div class="kpi-card" style="--kc:var(--red)"><div class="kpi-label">Commission ({{ org.commission_rate }}%)</div><div class="kpi-value">{{ stats.commission|floatformat:0 }} MAD</div></div>
+      <div class="kpi-card" style="--kc:var(--green)"><div class="kpi-label">Net à reverser</div><div class="kpi-value" style="color:var(--green)">{{ stats.net|floatformat:0 }} MAD</div></div>
+      <div class="kpi-card" style="--kc:var(--amber)"><div class="kpi-label">En attente</div><div class="kpi-value" style="color:var(--amber)">{{ stats.pending|floatformat:0 }} MAD</div></div>
+    </div>
+    <div style="background:var(--green-bg);border:1px solid rgba(34,211,160,.2);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:1.5rem;font-size:.85rem;color:var(--green)">
+      💸 Les reversements sont effectués sous 48h après chaque événement. Contactez le support pour accélérer un reversement.
+    </div>
+    <div class="data-table-wrap" style="margin-bottom:1.5rem">
+      <div class="dt-header"><div class="dt-title">Historique des commandes</div></div>
+      <table>
+        <thead><tr><th>Réf.</th><th>Événement</th><th>Client</th><th>Brut</th><th>Commission</th><th>Net</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td style="color:var(--ac);font-weight:600;font-size:.78rem">{{ order.reference }}</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ order.event.title|truncatechars:25 }}</td>
+            <td style="font-size:.78rem">{{ order.buyer_name }}</td>
+            <td style="font-size:.78rem">{{ order.subtotal }} MAD</td>
+            <td style="font-size:.78rem;color:var(--red)">-{{ order.service_fees }} MAD</td>
+            <td style="font-weight:600;color:var(--green);font-size:.78rem">{{ order.total|floatformat:0 }} MAD</td>
+            <td style="color:var(--tx2);font-size:.72rem">{{ order.created_at|date:"d M Y" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--tx3)">Aucune commande.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+{% endblock %}

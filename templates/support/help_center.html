@@ -1,0 +1,77 @@
+{% extends "base/base.html" %}
+{% block title %}Centre d'aide — BilletiX{% endblock %}
+{% block content %}
+<div style="padding-top:88px;min-height:100vh">
+  <div style="background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);border-bottom:1px solid var(--line);padding:3rem 5vw 2.5rem">
+    <div style="max-width:900px;margin:0 auto;text-align:center">
+      <div style="font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin-bottom:.75rem">Centre d'aide</div>
+      <h1 style="font-size:clamp(1.75rem,3vw,2.5rem);letter-spacing:-.04em;margin-bottom:1.25rem">Comment pouvons-nous vous aider ?</h1>
+      <div class="search-wrap" style="max-width:500px;margin:0 auto;box-shadow:none">
+        <div class="search-field" style="flex:1">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="search" placeholder="Rechercher dans l'aide…">
+        </div>
+        <button class="btn btn-primary">Chercher</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:900px;margin:0 auto;padding:3rem 5vw">
+    <!-- Quick links -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:3rem">
+      <a href="{% url 'support:create_ticket' %}" class="card" style="padding:1.4rem;text-align:center;display:block;transition:all .2s" onmouseover="this.style.borderColor='rgba(124,106,255,.3)'" onmouseout="this.style.borderColor='var(--line)'">
+        <div style="font-size:1.75rem;margin-bottom:.65rem">🎫</div>
+        <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:.2rem">Problème de billet</div>
+        <div style="font-size:.75rem;color:var(--tx2)">Billet non reçu, QR invalide</div>
+      </a>
+      <a href="{% url 'support:create_ticket' %}" class="card" style="padding:1.4rem;text-align:center;display:block;transition:all .2s" onmouseover="this.style.borderColor='rgba(124,106,255,.3)'" onmouseout="this.style.borderColor='var(--line)'">
+        <div style="font-size:1.75rem;margin-bottom:.65rem">💳</div>
+        <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:.2rem">Paiement & Remboursement</div>
+        <div style="font-size:.75rem;color:var(--tx2)">Charge, annulation, remboursement</div>
+      </a>
+      <a href="{% url 'support:create_ticket' %}" class="card" style="padding:1.4rem;text-align:center;display:block;transition:all .2s" onmouseover="this.style.borderColor='rgba(124,106,255,.3)'" onmouseout="this.style.borderColor='var(--line)'">
+        <div style="font-size:1.75rem;margin-bottom:.65rem">🏢</div>
+        <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:.2rem">Organisateurs</div>
+        <div style="font-size:.75rem;color:var(--tx2)">KYC, événements, reversement</div>
+      </a>
+      <a href="{% url 'support:create_ticket' %}" class="card" style="padding:1.4rem;text-align:center;display:block;transition:all .2s" onmouseover="this.style.borderColor='rgba(124,106,255,.3)'" onmouseout="this.style.borderColor='var(--line)'">
+        <div style="font-size:1.75rem;margin-bottom:.65rem">📞</div>
+        <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:.2rem">Autre demande</div>
+        <div style="font-size:.75rem;color:var(--tx2)">Question générale, feedback</div>
+      </a>
+    </div>
+
+    <!-- FAQ sections -->
+    {% for cat_name, faqs in faq_categories.items %}
+    <div style="margin-bottom:2.5rem">
+      <h2 style="font-size:1.05rem;letter-spacing:-.025em;font-family:'Outfit',sans-serif;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--line)">{{ cat_name }}</h2>
+      <div style="display:flex;flex-direction:column;gap:.5rem">
+        {% for faq in faqs %}
+        <details style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:border-color .2s">
+          <summary style="padding:1rem 1.25rem;cursor:pointer;font-weight:600;font-size:.88rem;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem">
+            <span>{{ faq.question }}</span>
+            <span style="font-size:.65rem;color:var(--ac);flex-shrink:0">▼</span>
+          </summary>
+          <div style="padding:.85rem 1.25rem 1.1rem;border-top:1px solid var(--line);font-size:.84rem;color:var(--tx2);line-height:1.75">
+            {{ faq.answer|linebreaks }}
+          </div>
+        </details>
+        {% endfor %}
+      </div>
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:4rem;color:var(--tx3)">
+      <div style="font-size:2.5rem;margin-bottom:1rem">📚</div>
+      <p>La FAQ sera disponible prochainement.</p>
+    </div>
+    {% endfor %}
+
+    <!-- CTA -->
+    <div style="text-align:center;margin-top:3rem;padding:2rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl)">
+      <h3 style="font-size:1.1rem;letter-spacing:-.025em;margin-bottom:.5rem">Vous n'avez pas trouvé votre réponse ?</h3>
+      <p style="color:var(--tx2);font-size:.88rem;margin-bottom:1.5rem">Notre équipe support répond sous 24h (jours ouvrables).</p>
+      <a href="{% url 'support:create_ticket' %}" class="btn btn-primary btn-lg" style="border-radius:14px">Ouvrir un ticket →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,232 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Admin Dashboard — BilletiX{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+
+{% block content %}
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div>
+    <div style="font-size:.6rem;color:var(--tx3);margin-top:.2rem">Super-administrateur</div>
+    <div style="background:rgba(255,71,87,.1);border:1px solid rgba(255,71,87,.2);border-radius:6px;padding:.3rem .6rem;margin-top:.5rem;font-size:.62rem;font-weight:700;color:var(--red);display:inline-block">ADMIN</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-group">Vue globale</div>
+    <a href="{% url 'dashboard_admin:dashboard' %}" class="sb-item active"><span class="sb-item-icon">🏠</span>Dashboard</a>
+    <div class="sb-group">Gestion</div>
+    <a href="{% url 'dashboard_admin:users' %}" class="sb-item"><span class="sb-item-icon">👤</span>Utilisateurs</a>
+    <a href="{% url 'dashboard_admin:organizers' %}" class="sb-item"><span class="sb-item-icon">🏢</span>Organisateurs<span class="sb-item-badge">{{ stats.pending_organizers }}</span></a>
+    <a href="{% url 'dashboard_admin:events' %}" class="sb-item"><span class="sb-item-icon">🎫</span>Événements</a>
+    <a href="{% url 'dashboard_admin:orders' %}" class="sb-item"><span class="sb-item-icon">🛒</span>Commandes</a>
+    <div class="sb-group">Finance</div>
+    <a href="{% url 'dashboard_admin:orders' %}?status=cancelled" class="sb-item"><span class="sb-item-icon">↩️</span>Remboursements<span class="sb-item-badge">{{ stats.pending_refunds }}</span></a>
+    <div class="sb-group">Système</div>
+    <a href="{% url 'dashboard_admin:settings' %}" class="sb-item"><span class="sb-item-icon">⚙️</span>Paramètres</a>
+    <a href="/admin/" class="sb-item"><span class="sb-item-icon">🔧</span>Django Admin</a>
+    <a href="{% url 'events:home' %}" class="sb-item"><span class="sb-item-icon">🌐</span>Site public</a>
+    <a href="{% url 'accounts:logout' %}" class="sb-item"><span class="sb-item-icon">🚪</span>Déconnexion</a>
+  </nav>
+  <div class="sb-footer">BilletiX v2.4 · © 2025</div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<main class="dashboard-main">
+  <div class="db-topbar">
+    <div class="db-title">Vue globale — Administration</div>
+    <div class="db-sync"><span class="sync-dot"></span>Temps réel</div>
+    <a href="/api/v1/stats/" target="_blank" class="btn btn-ghost btn-sm">API Stats</a>
+  </div>
+
+  <div class="db-content">
+
+    <!-- ALERTS -->
+    {% if stats.pending_organizers > 0 %}
+    <div class="alert-strip warn" style="margin-bottom:.5rem">
+      <span>🟡</span>
+      <span style="flex:1"><strong>{{ stats.pending_organizers }} organisateur{{ stats.pending_organizers|pluralize }}</strong> en attente de validation KYC</span>
+      <a href="{% url 'dashboard_admin:organizers' %}?status=pending" class="btn btn-ghost btn-sm">Traiter</a>
+    </div>
+    {% endif %}
+    {% if stats.pending_refunds > 0 %}
+    <div class="alert-strip warn" style="margin-bottom:1rem">
+      <span>🟡</span>
+      <span style="flex:1"><strong>{{ stats.pending_refunds }} demande{{ stats.pending_refunds|pluralize }}</strong> de remboursement en attente</span>
+      <a href="{% url 'dashboard_admin:orders' %}?status=cancelled" class="btn btn-ghost btn-sm">Voir</a>
+    </div>
+    {% endif %}
+
+    <!-- KPIs -->
+    <div class="kpi-grid" style="grid-template-columns:repeat(5,1fr)">
+      <div class="kpi-card" style="--kc:var(--ac)">
+        <div class="kpi-label">GMV Total</div>
+        <div class="kpi-value">{{ stats.total_revenue|floatformat:0 }} MAD</div>
+        <div class="kpi-trend trend-up">↑ Ce mois</div>
+      </div>
+      <div class="kpi-card" style="--kc:var(--green)">
+        <div class="kpi-label">Commandes</div>
+        <div class="kpi-value">{{ stats.total_orders }}</div>
+        <div class="kpi-trend trend-up">Confirmées</div>
+      </div>
+      <div class="kpi-card" style="--kc:var(--blue-color,#4d9ef5)">
+        <div class="kpi-label">Utilisateurs</div>
+        <div class="kpi-value">{{ stats.total_users }}</div>
+        <div class="kpi-sub">{{ stats.total_organizers }} organisateurs</div>
+      </div>
+      <div class="kpi-card" style="--kc:var(--amber)">
+        <div class="kpi-label">Billets vendus</div>
+        <div class="kpi-value">{{ stats.tickets_sold }}</div>
+        <div class="kpi-sub">{{ stats.active_events }} événements actifs</div>
+      </div>
+      <div class="kpi-card" style="--kc:#9b59b6">
+        <div class="kpi-label">Revenus plateforme</div>
+        <div class="kpi-value" style="color:var(--ac)">{{ stats.platform_revenue|floatformat:0 }} MAD</div>
+        <div class="kpi-sub">Frais de service</div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart-area" style="margin-bottom:1.5rem">
+      <div class="chart-head">
+        <div class="chart-title">Revenus mensuels (6 derniers mois)</div>
+      </div>
+      <div class="bars-container" id="revenueChart">
+        {% for m in monthly_data %}
+        {% with max_rev=3000000 %}
+        <div class="bar-wrapper">
+          <div class="bar-fill" style="height:{% if m.revenue > 0 %}{{ m.revenue|floatformat:0 }}{% else %}4{% endif %}px;min-height:4px;max-height:120px;background:linear-gradient(180deg,var(--lime),var(--ac))" title="{{ m.revenue|floatformat:0 }} MAD">
+            {% if m.revenue > 0 %}<span class="bar-value" style="font-size:.55rem">{{ m.revenue|floatformat:0 }}</span>{% endif %}
+          </div>
+          <span class="bar-label">{{ m.month }}</span>
+        </div>
+        {% endwith %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+
+      <!-- KYC PENDING -->
+      <div class="data-table-wrap">
+        <div class="dt-header">
+          <div class="dt-title">KYC — Organisateurs en attente</div>
+          <a href="{% url 'dashboard_admin:organizers' %}?status=pending" class="btn btn-ghost btn-sm">Voir tout</a>
+        </div>
+        <table>
+          <thead><tr><th>Organisation</th><th>Soumis</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for org in pending_kyc %}
+            <tr>
+              <td>
+                <div style="font-weight:600;font-size:.82rem">{{ org.company_name }}</div>
+                <div style="font-size:.7rem;color:var(--tx3)">{{ org.user.email }}</div>
+              </td>
+              <td style="color:var(--tx2);font-size:.75rem">{{ org.created_at|date:"d M" }}</td>
+              <td style="display:flex;gap:.35rem">
+                <a href="{% url 'dashboard_admin:approve_organizer' org.pk %}" class="btn btn-success btn-sm">✓</a>
+                <a href="{% url 'dashboard_admin:reject_organizer' org.pk %}" class="btn btn-danger btn-sm">✗</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" style="text-align:center;padding:1.5rem;color:var(--tx3)">Aucune validation en attente.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- RECENT USERS -->
+      <div class="data-table-wrap">
+        <div class="dt-header">
+          <div class="dt-title">Nouveaux utilisateurs</div>
+          <a href="{% url 'dashboard_admin:users' %}" class="btn btn-ghost btn-sm">Voir tout</a>
+        </div>
+        <table>
+          <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Inscription</th></tr></thead>
+          <tbody>
+            {% for u in recent_users %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:.4rem">
+                  <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--lime));display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;color:#fff;flex-shrink:0">
+                    {{ u.first_name|first|upper }}{{ u.last_name|first|upper }}
+                  </div>
+                  <div>
+                    <div style="font-size:.78rem;font-weight:600">{{ u.get_full_name|default:u.username }}</div>
+                    <div style="font-size:.65rem;color:var(--tx3)">{{ u.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge {% if u.role == 'organizer' %}b-purple{% elif u.role == 'admin' %}b-danger{% else %}b-gray{% endif %}">{{ u.get_role_display }}</span></td>
+              <td style="color:var(--tx2);font-size:.75rem">{{ u.date_joined|date:"d M Y" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RECENT ORDERS -->
+    <div class="data-table-wrap" style="margin-bottom:1.5rem">
+      <div class="dt-header">
+        <div class="dt-title">Commandes récentes</div>
+        <a href="{% url 'dashboard_admin:orders' %}" class="btn btn-ghost btn-sm">Voir tout</a>
+      </div>
+      <table>
+        <thead><tr><th>Référence</th><th>Client</th><th>Événement</th><th>Montant</th><th>Date</th><th>Statut</th></tr></thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td style="color:var(--ac);font-weight:600;font-family:'Outfit',sans-serif">{{ order.reference }}</td>
+            <td style="font-size:.78rem">{{ order.buyer_name }}</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ order.event.title|truncatechars:28 }}</td>
+            <td style="font-weight:600">{{ order.total }} MAD</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ order.created_at|date:"d M · H:i" }}</td>
+            <td>
+              <span class="badge {% if order.status == 'confirmed' %}b-success{% elif order.status == 'refunded' %}b-warn{% elif order.status == 'cancelled' %}b-danger{% else %}b-gray{% endif %}">
+                {{ order.get_status_display }}
+              </span>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--tx3)">Aucune commande.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TOP EVENTS -->
+    <div class="data-table-wrap">
+      <div class="dt-header">
+        <div class="dt-title">Événements publiés</div>
+        <a href="{% url 'dashboard_admin:events' %}" class="btn btn-ghost btn-sm">Voir tout</a>
+      </div>
+      <table>
+        <thead><tr><th>Événement</th><th>Organisateur</th><th>Ville</th><th>Date</th><th>Remplissage</th><th>Statut</th></tr></thead>
+        <tbody>
+          {% for event in top_events %}
+          <tr>
+            <td><strong style="font-family:'Outfit',sans-serif;font-size:.82rem">{{ event.title|truncatechars:32 }}</strong></td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ event.organizer.company_name }}</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ event.city }}</td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ event.start_datetime|date:"d M Y" }}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:.4rem">
+                <div class="prog-mini"><div class="prog-fill" style="width:{{ event.fill_rate }}%"></div></div>
+                <span style="font-size:.7rem;color:var(--tx2)">{{ event.fill_rate }}%</span>
+              </div>
+            </td>
+            <td>
+              <span class="badge {% if event.status == 'published' %}b-success{% elif event.status == 'draft' %}b-gray{% else %}b-danger{% endif %}">
+                {{ event.get_status_display }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</main>
+{% endblock %}

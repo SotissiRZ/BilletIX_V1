@@ -1,0 +1,145 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Paiement — {{ order.reference }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.pay-method-card{display:flex;align-items:center;gap:1rem;background:var(--bg3);border:2px solid var(--line);border-radius:var(--rl);padding:1.1rem 1.25rem;cursor:pointer;transition:all .2s;width:100%;text-align:left}
+.pay-method-card:hover{border-color:rgba(124,106,255,.35);background:var(--bg2)}
+.pay-method-card.selected{border-color:rgba(124,106,255,.55);background:var(--ac-light)}
+.pay-icon{font-size:1.75rem;flex-shrink:0;width:44px;text-align:center;line-height:1}
+.pay-label{font-weight:700;font-size:.92rem;letter-spacing:-.02em}
+.pay-desc{font-size:.75rem;color:var(--tx2);margin-top:.12rem}
+.pay-radio{margin-left:auto;width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.pay-method-card.selected .pay-radio{border-color:var(--ac);background:var(--ac)}
+.country-btn{padding:.32rem .8rem;border-radius:var(--pill);border:1px solid var(--line);background:var(--bg3);font-size:.75rem;font-weight:600;color:var(--tx2);cursor:pointer;transition:all .15s}
+.country-btn:hover{border-color:var(--line2);color:var(--tx)}
+.country-btn.active{background:var(--ac-light);color:var(--ac);border-color:rgba(124,106,255,.3)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding-top:88px">
+  <div style="max-width:960px;margin:0 auto;padding:2.5rem 5vw;display:grid;grid-template-columns:1fr 360px;gap:1.75rem;align-items:start">
+
+    <!-- LEFT -->
+    <div>
+      <a href="{% url 'events:detail' order.event.slug %}" style="display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--tx2);margin-bottom:1.5rem">← Événement</a>
+
+      <div style="font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin-bottom:.45rem">Paiement sécurisé</div>
+      <h1 style="font-size:1.75rem;letter-spacing:-.04em;margin-bottom:1.5rem">Mode de paiement</h1>
+
+      <!-- Country switcher -->
+      <div style="margin-bottom:1.25rem">
+        <div style="font-size:.72rem;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6rem">Votre pays</div>
+        <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+          {% for code, group in payment_groups.items %}
+          <button class="country-btn {% if code == country %}active{% endif %}"
+            onclick="location.href=location.pathname+'?country={{ code }}'">
+            {{ group.label }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Methods -->
+      <form id="payForm" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="method" id="selectedMethod" value="">
+        <div style="display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.75rem" id="methodsList">
+          {% for m in methods %}
+          <button type="button" class="pay-method-card {% if forloop.first %}selected{% endif %}"
+            onclick="selectMethod('{{ m.name }}',this)" data-method="{{ m.name }}">
+            <span class="pay-icon">{{ m.icon }}</span>
+            <div style="flex:1">
+              <div class="pay-label">{{ m.label }}</div>
+              <div class="pay-desc">{{ m.desc }}</div>
+            </div>
+            <div class="pay-radio">
+              {% if forloop.first %}<div style="width:7px;height:7px;border-radius:50%;background:#fff"></div>{% endif %}
+            </div>
+          </button>
+          {% endfor %}
+        </div>
+
+        <button type="submit" id="payBtn" class="btn btn-primary btn-full" style="border-radius:14px;padding:1rem;font-size:1rem">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Payer {{ order.total }} MAD
+        </button>
+      </form>
+
+      <div style="display:flex;gap:1.25rem;margin-top:1rem;justify-content:center;flex-wrap:wrap">
+        {% for item in "abc"|make_list %}
+        <div style="display:flex;align-items:center;gap:.3rem;font-size:.7rem;color:var(--tx3)">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2">{% cycle '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' '<polyline points="20 6 9 17 4 12"/>' '<polyline points="23 4 23 10 17 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>' %}</svg>
+          {% cycle 'SSL 256-bit' 'Confirmation immédiate' 'Remboursement garanti' %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- RIGHT — Order summary -->
+    <div style="position:sticky;top:100px">
+      <div class="card" style="padding:1.5rem;border-color:rgba(124,106,255,.2)">
+        <div style="font-family:'Outfit',sans-serif;font-size:.9rem;font-weight:700;margin-bottom:1.1rem">Récapitulatif</div>
+        <div style="display:flex;gap:.85rem;align-items:center;padding-bottom:1rem;border-bottom:1px solid var(--line);margin-bottom:1rem">
+          <div style="width:50px;height:50px;border-radius:10px;background:radial-gradient(#1a0a3f,#050510);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0">{{ order.event.category.icon|default:"🎫" }}</div>
+          <div>
+            <div style="font-weight:700;font-size:.85rem;line-height:1.3">{{ order.event.title|truncatechars:36 }}</div>
+            <div style="font-size:.7rem;color:var(--tx2)">{{ order.event.start_datetime|date:"d M Y · H\hi" }}</div>
+          </div>
+        </div>
+        {% for item in order.items.all %}
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.35rem">
+          <span style="color:var(--tx2)">{{ item.quantity }}× {{ item.ticket_type.name }}</span>
+          <span style="font-weight:600">{{ item.subtotal }} MAD</span>
+        </div>
+        {% endfor %}
+        <div style="height:1px;background:var(--line);margin:.8rem 0"></div>
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.35rem"><span style="color:var(--tx2)">Sous-total</span><span>{{ order.subtotal }} MAD</span></div>
+        {% if order.discount > 0 %}<div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.35rem"><span style="color:var(--green)">Réduction</span><span style="color:var(--green)">−{{ order.discount }} MAD</span></div>{% endif %}
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.85rem"><span style="color:var(--tx2)">Frais de service</span><span>{{ order.service_fees }} MAD</span></div>
+        <div style="display:flex;justify-content:space-between;padding-top:.85rem;border-top:1px solid var(--line)">
+          <span style="font-family:'Outfit',sans-serif;font-weight:700">Total</span>
+          <span style="font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:800;color:var(--ac)">{{ order.total }} MAD</span>
+        </div>
+        <div style="margin-top:.85rem;font-size:.7rem;color:var(--tx3)">Réf. : <strong style="color:var(--ac)">{{ order.reference }}</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function selectMethod(name, card) {
+  document.querySelectorAll('.pay-method-card').forEach(c => {
+    c.classList.remove('selected');
+    const r = c.querySelector('.pay-radio');
+    if(r) r.innerHTML='';
+  });
+  card.classList.add('selected');
+  const r = card.querySelector('.pay-radio');
+  if(r) r.innerHTML='<div style="width:7px;height:7px;border-radius:50%;background:#fff"></div>';
+  document.getElementById('selectedMethod').value=name;
+  document.getElementById('payForm').action='/payments/{{ order.pk }}/pay/'+name+'/';
+}
+
+// Init
+(function(){
+  const first=document.querySelector('.pay-method-card');
+  if(first){ selectMethod(first.dataset.method, first); }
+})();
+
+// Country from URL
+const cp=new URLSearchParams(location.search).get('country');
+if(cp){
+  document.querySelectorAll('.country-btn').forEach(b=>{
+    if(b.textContent.includes(cp.substring(0,2))||b.getAttribute('onclick')?.includes(cp)) b.classList.add('active');
+  });
+}
+
+document.getElementById('payForm').addEventListener('submit',()=>{
+  const btn=document.getElementById('payBtn');
+  btn.disabled=true; btn.innerHTML='⏳ Redirection…';
+});
+</script>
+{% endblock %}

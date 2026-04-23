@@ -1,0 +1,54 @@
+{% extends "base/base.html" %}
+{% block title %}Mes demandes support{% endblock %}
+{% block content %}
+<div style="max-width:780px;margin:0 auto;padding:7rem 5vw 4rem">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem">
+    <div>
+      <div style="font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin-bottom:.4rem">Support</div>
+      <h1 style="font-size:1.75rem;letter-spacing:-.04em">Mes demandes</h1>
+    </div>
+    <a href="{% url 'support:create_ticket' %}" class="btn btn-primary" style="border-radius:12px">+ Nouvelle demande</a>
+  </div>
+
+  {% if tickets %}
+  <div style="display:flex;flex-direction:column;gap:.85rem">
+    {% for t in tickets %}
+    <a href="{% url 'support:ticket_detail' t.pk %}" class="card" style="display:block;padding:1.25rem;transition:all .2s" onmouseover="this.style.borderColor='rgba(124,106,255,.3)'" onmouseout="this.style.borderColor='var(--line)'">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:.4rem">
+            <code style="font-size:.72rem;color:var(--ac);background:var(--ac-light);padding:.1rem .4rem;border-radius:5px;font-weight:700">{{ t.reference }}</code>
+            <span class="badge {% if t.status == 'open' %}b-warn{% elif t.status == 'resolved' %}b-success{% elif t.status == 'in_progress' %}b-info{% else %}b-gray{% endif %}">
+              {{ t.get_status_display }}
+            </span>
+            <span class="badge {% if t.priority == 'urgent' %}b-danger{% elif t.priority == 'high' %}b-warn{% else %}b-gray{% endif %}">
+              {{ t.get_priority_display }}
+            </span>
+          </div>
+          <div style="font-weight:700;font-size:.92rem;margin-bottom:.2rem">{{ t.subject|truncatechars:70 }}</div>
+          <div style="font-size:.75rem;color:var(--tx3)">{{ t.get_category_display }} · {{ t.created_at|date:"d M Y à H:i" }}</div>
+        </div>
+        <div style="font-size:.75rem;color:var(--tx3);flex-shrink:0">
+          {{ t.messages.count }} message{{ t.messages.count|pluralize }} →
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div style="text-align:center;padding:4rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl)">
+    <div style="font-size:3rem;margin-bottom:1rem">💬</div>
+    <h2 style="font-size:1.3rem;letter-spacing:-.03em;margin-bottom:.6rem">Aucune demande support</h2>
+    <p style="color:var(--tx2);margin-bottom:1.5rem;max-width:380px;margin-left:auto;margin-right:auto;line-height:1.7">
+      Vous n'avez pas encore soumis de demande. Notre équipe est là pour vous aider.
+    </p>
+    <a href="{% url 'support:create_ticket' %}" class="btn btn-primary btn-lg" style="border-radius:14px">Ouvrir une demande →</a>
+  </div>
+  {% endif %}
+
+  <div style="margin-top:2rem;text-align:center">
+    <a href="{% url 'support:help_center' %}" style="font-size:.82rem;color:var(--ac)">Consulter la FAQ →</a>
+  </div>
+</div>
+{% endblock %}

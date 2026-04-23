@@ -1,0 +1,59 @@
+{% extends "base/base.html" %}
+{% block title %}Redirection — {{ gateway_label }}{% endblock %}
+{% block content %}
+<div style="min-height:100vh;padding-top:88px;display:flex;align-items:center;justify-content:center;padding:5rem 1.5rem">
+  <div style="max-width:460px;width:100%;text-align:center">
+    <div class="card" style="padding:2.5rem;border-color:rgba(124,106,255,.2)">
+      <div style="font-size:3.5rem;margin-bottom:1.1rem">{{ gateway_icon }}</div>
+      <h2 style="font-size:1.5rem;letter-spacing:-.04em;margin-bottom:.5rem">Redirection vers {{ gateway_label }}</h2>
+      <p style="color:var(--tx2);font-size:.88rem;margin-bottom:.4rem">
+        Commande <strong style="color:var(--ac)">{{ order.reference }}</strong>
+      </p>
+      <p style="color:var(--tx2);font-size:.88rem;margin-bottom:2rem">
+        Montant : <strong style="font-family:'Outfit',sans-serif;font-size:1.15rem">{{ order.total }} MAD</strong>
+      </p>
+
+      {% if result.instructions %}
+      <div style="background:var(--bg3);border-radius:var(--r);padding:1rem;margin-bottom:1.5rem;text-align:left">
+        {% for step in result.instructions %}
+        <div style="display:flex;gap:.65rem;font-size:.8rem;color:var(--tx2);margin-bottom:{% if not forloop.last %}.5rem{% else %}0{% endif %}">
+          <span style="color:var(--ac);font-weight:700;flex-shrink:0">{{ forloop.counter }}.</span>
+          <span>{{ step }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="security-note" style="margin-bottom:1.5rem">
+        <svg viewBox="0 0 24 24" stroke-width="1.8" style="width:13px;height:13px;stroke:var(--green);fill:none;flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Paiement 100% sécurisé via {{ gateway_label }}
+      </div>
+
+      {% if result.redirect_url %}
+      <a href="{{ result.redirect_url }}" class="btn btn-primary btn-full btn-xl" style="border-radius:14px" id="redirectBtn">
+        Continuer vers {{ gateway_label }} →
+      </a>
+      {% endif %}
+
+      <a href="{% url 'payments:gateway' order.pk %}" style="display:block;margin-top:1rem;font-size:.78rem;color:var(--tx3)">← Choisir une autre méthode</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// Auto-redirect after 3 seconds
+{% if result.redirect_url %}
+let countdown = 3;
+const btn = document.getElementById('redirectBtn');
+const interval = setInterval(() => {
+  countdown--;
+  if (countdown > 0) {
+    btn.textContent = `Redirection dans ${countdown}s…`;
+  } else {
+    clearInterval(interval);
+    window.location.href = '{{ result.redirect_url }}';
+  }
+}, 1000);
+{% endif %}
+</script>
+{% endblock %}

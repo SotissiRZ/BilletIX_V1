@@ -1,0 +1,50 @@
+{% extends "base/base.html" %}
+{% block title %}Utilisateurs{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div></div>
+  <nav class="sb-nav">
+    <a href="{% url 'dashboard_admin:dashboard' %}" class="sb-item"><span class="sb-item-icon">🏠</span>Dashboard</a>
+    <a href="{% url 'dashboard_admin:users' %}" class="sb-item active"><span class="sb-item-icon">👤</span>Utilisateurs</a>
+    <a href="{% url 'dashboard_admin:organizers' %}" class="sb-item"><span class="sb-item-icon">🏢</span>Organisateurs</a>
+    <a href="{% url 'dashboard_admin:events' %}" class="sb-item"><span class="sb-item-icon">🎫</span>Événements</a>
+    <a href="{% url 'dashboard_admin:orders' %}" class="sb-item"><span class="sb-item-icon">🛒</span>Commandes</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar">
+    <div class="db-title">Utilisateurs ({{ users.count }})</div>
+    <form method="get" style="display:flex;gap:.5rem">
+      <div class="dt-search"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" name="q" placeholder="Nom, email…" value="{{ q }}"></div>
+      <select name="role" class="form-select" style="width:auto;padding:.35rem .75rem;font-size:.78rem" onchange="this.form.submit()">
+        <option value="">Tous les rôles</option>
+        <option value="buyer" {% if active_role == 'buyer' %}selected{% endif %}>Acheteurs</option>
+        <option value="organizer" {% if active_role == 'organizer' %}selected{% endif %}>Organisateurs</option>
+        <option value="admin" {% if active_role == 'admin' %}selected{% endif %}>Admins</option>
+      </select>
+      <button type="submit" class="btn btn-ghost btn-sm">Filtrer</button>
+    </form>
+  </div>
+  <div class="db-content">
+    <div class="data-table-wrap">
+      <table>
+        <thead><tr><th>Utilisateur</th><th>Email</th><th>Rôle</th><th>Inscription</th><th>Commandes</th><th>Statut</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:.5rem"><div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--lime));display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;color:#fff;flex-shrink:0">{{ u.first_name|first|upper }}{{ u.last_name|first|upper }}</div><span style="font-weight:600;font-size:.8rem">{{ u.get_full_name|default:u.username }}</span></div></td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ u.email }}</td>
+            <td><span class="badge {% if u.role == 'organizer' %}b-purple{% elif u.role == 'admin' %}b-danger{% else %}b-gray{% endif %}">{{ u.get_role_display }}</span></td>
+            <td style="color:var(--tx2);font-size:.75rem">{{ u.date_joined|date:"d M Y" }}</td>
+            <td style="font-size:.78rem">{{ u.orders.count }}</td>
+            <td><span class="badge {% if u.is_active %}b-success{% else %}b-danger{% endif %}">{% if u.is_active %}Actif{% else %}Désactivé{% endif %}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+{% endblock %}

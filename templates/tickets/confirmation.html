@@ -1,0 +1,90 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Confirmation — {{ order.reference }}{% endblock %}
+
+{% block content %}
+<div style="min-height:100vh;padding:7rem 5vw 4rem;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(34,211,160,.1),transparent 55%),radial-gradient(ellipse at 20% 80%,rgba(124,106,255,.08),transparent 50%);pointer-events:none"></div>
+  <div style="width:100%;max-width:580px;position:relative;z-index:1">
+
+    <!-- SUCCESS ICON -->
+    <div style="text-align:center;margin-bottom:2rem">
+      <div style="width:80px;height:80px;border-radius:50%;background:var(--green-bg);border:2px solid rgba(34,211,160,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-size:2rem">
+        ✓
+      </div>
+      <h1 style="font-size:2rem;letter-spacing:-.04em;margin-bottom:.5rem">Commande confirmée !</h1>
+      <p style="color:var(--tx2);font-size:.92rem;line-height:1.6">
+        Vos billets ont été envoyés à <strong style="color:var(--tx)">{{ order.buyer_email }}</strong><br>
+        Référence : <strong style="color:var(--ac)">{{ order.reference }}</strong>
+      </p>
+    </div>
+
+    <!-- TICKET PREVIEW -->
+    {% for ticket in order.tickets.all %}
+    <div style="background:var(--bg2);border:1px solid rgba(124,106,255,.2);border-radius:var(--rl);padding:1.5rem;margin-bottom:1rem;position:relative;overflow:hidden">
+      <!-- Dashed separator -->
+      <div style="position:absolute;left:0;right:0;top:50%;height:1px;border-top:1.5px dashed rgba(255,255,255,.08)"></div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:1.5rem;align-items:center">
+        <div>
+          <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ac);margin-bottom:.3rem">{{ ticket.ticket_type.event.category.name }}</div>
+          <div style="font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:-.025em;margin-bottom:.75rem">{{ ticket.ticket_type.event.title }}</div>
+          <div style="display:flex;flex-direction:column;gap:.3rem;font-size:.78rem;color:var(--tx2)">
+            <div>📅 {{ ticket.ticket_type.event.start_datetime|date:"D d M Y · H\hi" }}</div>
+            <div>📍 {{ ticket.ticket_type.event.venue_name }}, {{ ticket.ticket_type.event.city }}</div>
+            <div>🎫 {{ ticket.ticket_type.name }} × {{ ticket.quantity }}</div>
+            <div>👤 {{ ticket.holder_name }}</div>
+          </div>
+          <div style="margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:.2rem">
+            <div style="display:flex;justify-content:space-between;font-size:.75rem">
+              <span style="color:var(--tx3)">Référence</span>
+              <span style="font-weight:600;color:var(--ac)">{{ order.reference }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:.75rem">
+              <span style="color:var(--tx3)">Statut</span>
+              <span class="badge b-success">✓ Valide</span>
+            </div>
+          </div>
+        </div>
+        <!-- QR CODE -->
+        <div style="text-align:center">
+          {% if ticket.qr_code %}
+          <img src="{{ ticket.qr_code.url }}" alt="QR Code" style="width:110px;height:110px;border-radius:var(--r);border:1px solid var(--line)">
+          {% else %}
+          <div style="width:110px;height:110px;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:2.5rem">⬛</div>
+          {% endif %}
+          <div style="font-size:.6rem;color:var(--tx3);margin-top:.4rem;word-break:break-all;max-width:110px">
+            {{ ticket.id|truncatechars:16 }}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- ORDER RECAP -->
+    <div class="card" style="padding:1.25rem;margin-bottom:1.5rem">
+      <div style="font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:700;margin-bottom:.85rem">Récapitulatif de commande</div>
+      <div class="order-line"><span class="order-line-label">Sous-total</span><span class="order-line-price">{{ order.subtotal }} MAD</span></div>
+      {% if order.discount > 0 %}<div class="order-line"><span class="order-line-label" style="color:var(--green)">Réduction</span><span class="order-line-price" style="color:var(--green)">−{{ order.discount }} MAD</span></div>{% endif %}
+      <div class="order-line"><span class="order-line-label">Frais de service</span><span class="order-line-price">{{ order.service_fees }} MAD</span></div>
+      <div style="height:1px;background:var(--line);margin:.75rem 0"></div>
+      <div class="order-total">
+        <span class="order-total-label">Total payé</span>
+        <span class="order-total-price">{{ order.total }} MAD</span>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center;margin-bottom:1.5rem">
+      <a href="{% url 'tickets:my_tickets' %}" class="btn btn-primary btn-lg" style="border-radius:14px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Télécharger mes billets
+      </a>
+      <a href="{% url 'events:home' %}" class="btn btn-ghost btn-lg" style="border-radius:14px">← Retour à l'accueil</a>
+    </div>
+
+    <div style="text-align:center;font-size:.75rem;color:var(--tx3)">
+      Rappel automatique 24h avant l'événement · Ajoutez au wallet mobile
+    </div>
+  </div>
+</div>
+{% endblock %}

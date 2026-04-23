@@ -1,0 +1,36 @@
+{% extends "base/base.html" %}
+{% block title %}Scan en direct{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+{% block extra_css %}<style>.navbar,.footer{display:none!important}</style>{% endblock %}
+{% block content %}
+<aside class="sidebar">
+  <div class="sb-top"><div class="sb-logo">Billet<span class="ac">i</span><span class="li">X</span></div></div>
+  <nav class="sb-nav">
+    <a href="{% url 'organizer:dashboard' %}" class="sb-item"><span class="sb-item-icon">📊</span>Dashboard</a>
+    <a href="{% url 'organizer:scanner_agents' %}" class="sb-item active"><span class="sb-item-icon">📡</span>Scan live</a>
+  </nav>
+</aside>
+<main class="dashboard-main">
+  <div class="db-topbar"><div class="db-title">Scan & Contrôle d'accès</div></div>
+  <div class="db-content" style="max-width:720px">
+    <div class="card" style="padding:2rem">
+      <div style="font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:-.025em;margin-bottom:1.25rem">Lancer l'application de scan</div>
+      {% for event in events %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:1rem;background:var(--bg3);border-radius:var(--r);margin-bottom:.65rem;border:1px solid var(--line)">
+        <div>
+          <div style="font-weight:600;font-size:.88rem;margin-bottom:.2rem">{{ event.title }}</div>
+          <div style="font-size:.75rem;color:var(--tx2)">{{ event.start_datetime|date:"d M Y · H\hi" }} · {{ event.venue_name }}</div>
+        </div>
+        <a href="{% url 'scanner:app' event.slug %}" class="btn btn-primary btn-sm">📡 Ouvrir le scanner</a>
+      </div>
+      {% empty %}
+      <div style="text-align:center;padding:2rem;color:var(--tx3)">Aucun événement publié. <a href="{% url 'organizer:event_create' %}" style="color:var(--ac)">Créer un événement →</a></div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:1.25rem;background:var(--ac-light);border:1px solid rgba(124,106,255,.2);border-radius:var(--rl);padding:1.25rem">
+      <div style="font-weight:600;font-size:.88rem;margin-bottom:.4rem;color:var(--ac)">💡 Mode hors-ligne disponible</div>
+      <div style="font-size:.78rem;color:var(--tx2);line-height:1.6">L'application de scan fonctionne même sans réseau. Les validations sont synchronisées automatiquement dès que la connexion est rétablie.</div>
+    </div>
+  </div>
+</main>
+{% endblock %}

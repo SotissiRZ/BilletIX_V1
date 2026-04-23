@@ -1,0 +1,122 @@
+{% extends "base/base.html" %}
+{% block title %}Programme Affiliation — BilletiX{% endblock %}
+
+{% block content %}
+<div style="max-width:1100px;margin:0 auto;padding:7rem 5vw 4rem">
+  <div style="margin-bottom:2.5rem">
+    <div style="font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin-bottom:.5rem">Programme Partenaire</div>
+    <h1 style="font-size:2rem;letter-spacing:-.04em">Mes liens affiliés</h1>
+    <p style="color:var(--tx2);font-size:.9rem;margin-top:.4rem">Partagez des événements et gagnez des commissions sur chaque vente générée.</p>
+  </div>
+
+  <!-- KPIs -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2.5rem">
+    <div class="kpi-card" style="--kc:var(--ac)">
+      <div class="kpi-label">Commissions gagnées</div>
+      <div class="kpi-value">{{ total_earned|floatformat:0 }} MAD</div>
+      <div class="kpi-sub">Total cumulé</div>
+    </div>
+    <div class="kpi-card" style="--kc:var(--green)">
+      <div class="kpi-label">Clics totaux</div>
+      <div class="kpi-value">{{ total_clicks }}</div>
+      <div class="kpi-sub">Sur tous vos liens</div>
+    </div>
+    <div class="kpi-card" style="--kc:var(--amber)">
+      <div class="kpi-label">Conversions</div>
+      <div class="kpi-value">{{ total_conversions }}</div>
+      <div class="kpi-sub">Achats générés</div>
+    </div>
+  </div>
+
+  <!-- Links table -->
+  {% if links %}
+  <div class="data-table-wrap">
+    <div class="dt-header">
+      <div class="dt-title">Mes liens de tracking</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Nom du lien</th>
+          <th>Code</th>
+          <th>Événement</th>
+          <th>Commission</th>
+          <th>Clics</th>
+          <th>Conversions</th>
+          <th>Taux</th>
+          <th>Gagné</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for link in links %}
+        <tr>
+          <td style="font-weight:600;font-size:.82rem">{{ link.name }}</td>
+          <td><code style="font-size:.72rem;color:var(--ac);background:var(--ac-light);padding:.15rem .4rem;border-radius:5px">{{ link.code }}</code></td>
+          <td style="color:var(--tx2);font-size:.75rem">{{ link.event.title|default:'Tous événements'|truncatechars:25 }}</td>
+          <td style="font-weight:600">{{ link.commission_rate }}%</td>
+          <td>{{ link.clicks }}</td>
+          <td>{{ link.conversions }}</td>
+          <td>
+            <span class="badge {% if link.conversion_rate > 5 %}b-success{% elif link.conversion_rate > 0 %}b-warn{% else %}b-gray{% endif %}">
+              {{ link.conversion_rate }}%
+            </span>
+          </td>
+          <td style="color:var(--green);font-weight:600;font-family:'Outfit',sans-serif">{{ link.total_commission_earned|floatformat:0 }} MAD</td>
+          <td>
+            <span class="badge {% if link.status == 'active' %}b-success{% elif link.status == 'paused' %}b-warn{% else %}b-gray{% endif %}">
+              {{ link.get_status_display }}
+            </span>
+          </td>
+          <td>
+            <button
+              onclick="copyToClipboard('{{ request.scheme }}://{{ request.get_host }}/affiliates/track/{{ link.code }}/', this)"
+              class="btn btn-ghost btn-sm"
+              style="font-size:.68rem;padding:.28rem .6rem"
+            >
+              📋 Copier le lien
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div style="text-align:center;padding:4rem;background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl)">
+    <div style="font-size:3rem;margin-bottom:1rem">🔗</div>
+    <h2 style="font-size:1.25rem;letter-spacing:-.03em;margin-bottom:.6rem">Aucun lien affilié</h2>
+    <p style="color:var(--tx2);font-size:.88rem;max-width:380px;margin:0 auto 1.5rem;line-height:1.7">
+      Contactez un organisateur BilletiX pour obtenir vos liens de tracking personnalisés et commencer à générer des commissions.
+    </p>
+    <a href="{% url 'support:create_ticket' %}" class="btn btn-primary" style="border-radius:12px">
+      Contacter le support →
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- How it works -->
+  <div style="margin-top:3rem">
+    <h2 style="font-size:1.2rem;letter-spacing:-.03em;margin-bottom:1.5rem">Comment ça marche ?</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem">
+      <div style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl);padding:1.25rem">
+        <div style="font-size:1.5rem;margin-bottom:.6rem">🔗</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:.3rem">1. Partagez votre lien</div>
+        <div style="font-size:.78rem;color:var(--tx2);line-height:1.6">Partagez votre lien unique sur vos réseaux sociaux, site, newsletter…</div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl);padding:1.25rem">
+        <div style="font-size:1.5rem;margin-bottom:.6rem">📊</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:.3rem">2. Suivez vos clics</div>
+        <div style="font-size:.78rem;color:var(--tx2);line-height:1.6">Chaque visiteur qui clique sur votre lien est tracké pendant 30 jours.</div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--line);border-radius:var(--rl);padding:1.25rem">
+        <div style="font-size:1.5rem;margin-bottom:.6rem">💰</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:.3rem">3. Gagnez des commissions</div>
+        <div style="font-size:.78rem;color:var(--tx2);line-height:1.6">Pour chaque achat de billet généré, vous touchez votre % de commission.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

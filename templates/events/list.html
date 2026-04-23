@@ -1,0 +1,109 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Événements{% endblock %}
+{% block content %}
+<div style="padding-top:88px;min-height:100vh">
+  <!-- HEADER -->
+  <div style="background:linear-gradient(180deg,var(--bg1) 0%,var(--bg) 100%);border-bottom:1px solid var(--line);padding:2.5rem 5vw">
+    <div style="max-width:1360px;margin:0 auto">
+      <div style="margin-bottom:1.5rem">
+        <div style="font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin-bottom:.5rem">Catalogue</div>
+        <h1 style="font-size:clamp(1.75rem,3vw,2.5rem);letter-spacing:-.04em;margin-bottom:.4rem">Tous les <span style="color:var(--lime)">événements</span></h1>
+        <p style="color:var(--tx2);font-size:.9rem">{{ events.count }} événement{{ events.count|pluralize }} disponible{{ events.count|pluralize }}</p>
+      </div>
+      <!-- SEARCH BAR -->
+      <form method="get">
+        <div class="search-wrap">
+          <div class="search-field" style="flex:2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="search" name="q" placeholder="Artiste, événement, lieu…" value="{{ q }}">
+          </div>
+          <div class="search-field" style="flex:1;min-width:140px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <input type="text" name="city" placeholder="Ville" value="{{ city }}">
+          </div>
+          <button type="submit" class="btn btn-primary" style="padding:.7rem 1.5rem">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            Rechercher
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div style="max-width:1360px;margin:0 auto;padding:2rem 5vw">
+    <!-- CATEGORY FILTERS -->
+    <div class="cat-pills" style="margin-bottom:2rem">
+      <a href="{% url 'events:list' %}{% if q %}?q={{ q }}{% endif %}" class="cat-pill {% if not active_cat %}active{% endif %}">✦ Tout</a>
+      {% for cat in categories %}
+      <a href="{% url 'events:list' %}?category={{ cat.slug }}{% if q %}&q={{ q }}{% endif %}" class="cat-pill {% if active_cat == cat.slug %}active{% endif %}">
+        {{ cat.icon }} {{ cat.name }}
+      </a>
+      {% empty %}
+      <a href="?category=concert" class="cat-pill {% if active_cat == 'concert' %}active{% endif %}">🎵 Concerts</a>
+      <a href="?category=festival" class="cat-pill {% if active_cat == 'festival' %}active{% endif %}">🎪 Festivals</a>
+      <a href="?category=sport" class="cat-pill {% if active_cat == 'sport' %}active{% endif %}">⚽ Sport</a>
+      <a href="?category=cinema" class="cat-pill {% if active_cat == 'cinema' %}active{% endif %}">🎬 Cinéma</a>
+      <a href="?category=humour" class="cat-pill {% if active_cat == 'humour' %}active{% endif %}">😄 Humour</a>
+      {% endfor %}
+    </div>
+
+    <!-- GRID -->
+    {% if events %}
+    <div class="events-grid">
+      {% for event in events %}
+      <a href="{% url 'events:detail' event.slug %}" class="card event-card">
+        <div class="event-card-img">
+          <div class="event-card-img-bg gfx-concert"></div>
+          {% if event.cover_image %}
+          <img src="{{ event.cover_image.url }}" alt="{{ event.title }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75">
+          {% else %}
+          <div class="event-card-img-emoji">{{ event.category.icon|default:"🎫" }}</div>
+          {% endif %}
+          <span class="event-card-badge {% if event.min_price == 0 %}badge-free{% elif event.fill_rate > 85 %}badge-last{% else %}badge-sale{% endif %}">
+            {% if event.min_price == 0 %}GRATUIT{% elif event.fill_rate > 85 %}DERNIÈRES PLACES{% else %}EN VENTE{% endif %}
+          </span>
+          <button class="event-card-fav" onclick="event.preventDefault();this.classList.toggle('active');this.textContent=this.classList.contains('active')?'♥':'♡'">♡</button>
+        </div>
+        <div class="event-card-body">
+          <div class="event-card-cat">{{ event.category.name }}</div>
+          <div class="event-card-title">{{ event.title }}</div>
+          <div class="event-card-meta">
+            <div class="event-meta-row">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              {{ event.start_datetime|date:"D d M Y · H\hi" }}
+            </div>
+            <div class="event-meta-row">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              {{ event.venue_name }}, {{ event.city }}
+            </div>
+            <div class="event-meta-row">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              {{ event.organizer.company_name }}
+            </div>
+          </div>
+          <div class="event-card-footer">
+            <div>
+              <div class="event-price-label">À partir de</div>
+              <div class="event-price-value">{% if event.min_price == 0 %}<span style="color:var(--green)">Gratuit</span>{% else %}{{ event.min_price }} MAD{% endif %}</div>
+            </div>
+            <span class="event-stock {% if event.fill_rate > 85 %}stock-low{% else %}stock-ok{% endif %}">
+              {% if event.fill_rate > 85 %}{{ event.total_capacity|add:"-"|add:event.tickets_sold|default:"Peu" }} restants{% else %}Disponible{% endif %}
+            </span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div style="text-align:center;padding:5rem 2rem">
+      <div style="font-size:3rem;margin-bottom:1rem">🎫</div>
+      <h2 style="font-size:1.5rem;margin-bottom:.75rem;letter-spacing:-.03em">Aucun événement trouvé</h2>
+      <p style="color:var(--tx2);margin-bottom:2rem">Essayez d'autres mots-clés ou explorez toutes les catégories.</p>
+      <a href="{% url 'events:list' %}" class="btn btn-primary btn-lg">Voir tous les événements</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

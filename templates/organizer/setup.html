@@ -1,0 +1,39 @@
+{% extends "base/base.html" %}
+{% block title %}Créer mon espace organisateur{% endblock %}
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:6rem 1.5rem 3rem;position:relative;overflow:hidden">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 70% 30%,rgba(184,255,62,.08),transparent 55%),radial-gradient(ellipse at 30% 70%,rgba(124,106,255,.1),transparent 55%);pointer-events:none"></div>
+  <div style="width:100%;max-width:560px;position:relative;z-index:1">
+    <div style="text-align:center;margin-bottom:2.5rem">
+      <a href="{% url 'events:home' %}" style="font-family:'Outfit',sans-serif;font-size:1.8rem;font-weight:900;letter-spacing:-.04em;display:inline-block;margin-bottom:1.75rem;text-decoration:none;color:var(--tx)">Billet<span style="color:var(--ac)">i</span><span style="color:var(--lime)">X</span></a>
+      <h1 style="font-size:1.85rem;letter-spacing:-.04em;margin-bottom:.5rem">Créer mon espace organisateur</h1>
+      <p style="color:var(--tx2);font-size:.92rem">Prêt en 15 minutes · Validation sous 24h</p>
+    </div>
+    <div class="card" style="padding:2rem;border-color:var(--line2)">
+      {% if not request.user.is_authenticated %}
+      <div style="background:var(--amber-bg);border:1px solid rgba(255,167,38,.2);border-radius:var(--r);padding:.85rem 1rem;font-size:.82rem;color:var(--amber);margin-bottom:1.25rem">
+        ⚠ Vous devez être <a href="{% url 'accounts:login' %}" style="color:var(--amber);font-weight:600">connecté</a> pour créer un espace organisateur.
+      </div>
+      {% endif %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group"><label class="form-label">Nom de l'organisation / entreprise *</label><input type="text" name="company_name" class="form-input" placeholder="AfricaLive Events" required></div>
+        <div class="form-group"><label class="form-label">Description de vos activités</label><textarea name="description" class="form-input" placeholder="Décrivez votre activité événementielle…" style="min-height:90px"></textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Site web</label><input type="url" name="website" class="form-input" placeholder="https://..."></div>
+          <div class="form-group"><label class="form-label">Téléphone</label><input type="tel" name="phone" class="form-input" placeholder="+212 6XX XXX XXX"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Logo (optionnel)</label><input type="file" name="logo" class="form-input" accept="image/*" style="cursor:pointer"></div>
+        <div class="form-checkbox" style="margin-bottom:1.25rem">
+          <input type="checkbox" id="cgu_org" required style="flex-shrink:0;margin-top:2px;accent-color:var(--ac)">
+          <label for="cgu_org">J'accepte les <a href="#">conditions organisateur</a> et la <a href="#">politique de commission</a> ({{ request.user.username|default:'3' }}% par vente).</label>
+        </div>
+        <button type="submit" class="btn btn-lime btn-full" style="border-radius:14px;padding:.95rem;font-size:.95rem">
+          Soumettre mon dossier
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

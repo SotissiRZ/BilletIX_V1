@@ -1,0 +1,33 @@
+{% extends "base/base.html" %}
+{% block title %}Paiement sécurisé CMI{% endblock %}
+{% block content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:5rem 1.5rem">
+  <div style="max-width:480px;width:100%;text-align:center">
+    <div class="card" style="padding:2.5rem">
+      <div style="font-size:3rem;margin-bottom:1.25rem">🔒</div>
+      <h2 style="font-size:1.5rem;letter-spacing:-.04em;margin-bottom:.5rem">Redirection vers CMI</h2>
+      <p style="color:var(--tx2);font-size:.9rem;margin-bottom:.5rem">Commande <strong style="color:var(--ac)">{{ order.reference }}</strong></p>
+      <p style="color:var(--tx2);font-size:.9rem;margin-bottom:2rem">Montant : <strong style="font-family:'Outfit',sans-serif;font-size:1.2rem">{{ order.total }} MAD</strong></p>
+      <div class="security-note" style="margin-bottom:1.5rem">
+        <svg viewBox="0 0 24 24" stroke-width="1.8" style="width:13px;height:13px;stroke:var(--green);fill:none;flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Paiement sécurisé via CMI — Centre Monétique Interbancaire du Maroc
+      </div>
+      <form id="cmiForm" method="post" action="{{ form_data.gateway_url }}">
+        {% for key, value in form_data.items %}{% if key != 'gateway_url' %}
+        <input type="hidden" name="{{ key }}" value="{{ value }}">
+        {% endif %}{% endfor %}
+        <button type="submit" class="btn btn-primary btn-full btn-xl" style="border-radius:14px">
+          Payer {{ order.total }} MAD via CMI →
+        </button>
+      </form>
+      <a href="{% url 'tickets:checkout' order.event.slug %}" style="display:block;margin-top:1rem;font-size:.78rem;color:var(--tx3)">← Retour au panier</a>
+    </div>
+  </div>
+</div>
+<script>
+// Auto-submit after 2 seconds for smooth UX
+setTimeout(() => {
+  document.getElementById('cmiForm')?.submit();
+}, 2000);
+</script>
+{% endblock %}

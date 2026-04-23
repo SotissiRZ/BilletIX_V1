@@ -1,0 +1,317 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Achat — {{ event.title }}{% endblock %}
+{% block extra_css %}
+<style>
+.hide { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="padding-top:88px;min-height:100vh">
+  <!-- PROGRESS -->
+  <div class="progress-bar">
+    <div class="progress-inner">
+      <div class="p-step active" id="pi1"><div class="p-num">1</div>Billets</div>
+      <span class="p-arrow">›</span>
+      <div class="p-step inactive" id="pi2"><div class="p-num">2</div>Participants</div>
+      <span class="p-arrow">›</span>
+      <div class="p-step inactive" id="pi3"><div class="p-num">3</div>Paiement</div>
+      <span class="p-arrow">›</span>
+      <div class="p-step inactive" id="pi4"><div class="p-num">4</div>Confirmation</div>
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'tickets:process' event.slug %}" id="checkoutForm">
+    {% csrf_token %}
+    <div class="checkout-layout">
+      <div style="display:flex;flex-direction:column;gap:1.25rem">
+
+        <!-- EVENT RECAP -->
+        <div class="checkout-panel">
+          <div class="panel-body" style="padding:1.25rem">
+            <div style="display:flex;gap:.9rem;align-items:center">
+              <div style="width:68px;height:68px;border-radius:12px;background:radial-gradient(ellipse at 30% 50%,#1a0a3f,#050510);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0">
+                {{ event.category.icon|default:"🎫" }}
+              </div>
+              <div>
+                <div style="font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:700;letter-spacing:-.025em;margin-bottom:.25rem">{{ event.title }}</div>
+                <div style="font-size:.75rem;color:var(--tx2)">📅 {{ event.start_datetime|date:"D d M Y · H\hi" }}</div>
+                <div style="font-size:.75rem;color:var(--tx2)">📍 {{ event.venue_name }}, {{ event.city }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 1 — BILLETS -->
+        <div class="checkout-panel" id="step1">
+          <div class="panel-header">
+            <div class="panel-title">Choisissez vos billets</div>
+            <span style="font-size:.72rem;color:var(--tx3)">Stock mis à jour en temps réel</span>
+          </div>
+          <div class="panel-body">
+            <div style="display:flex;flex-direction:column;gap:.65rem" id="ticketList">
+              {% for tt in ticket_types %}
+              <div class="ticket-type-row {% if tt.is_sold_out %}opacity-50{% endif %}" data-price="{{ tt.price }}" data-id="{{ tt.id }}" onclick="selectTicket(this)">
+                <div class="ticket-type-info">
+                  <div class="ticket-type-name">{{ tt.name }}</div>
+                  {% if tt.description %}<div class="ticket-type-desc">{{ tt.description }}</div>{% endif %}
+                  <div class="ticket-type-avail {% if tt.available < 20 %}avail-low{% else %}avail-ok{% endif %}">
+                    {% if tt.is_sold_out %}Épuisé{% elif tt.available < 20 %}⚠ {{ tt.available }} places restantes{% else %}✓ {{ tt.available }} places disponibles{% endif %}
+                  </div>
+                </div>
+                <div class="ticket-type-price">{% if tt.price == 0 %}<span style="color:var(--green)">Gratuit</span>{% else %}{{ tt.price }} MAD{% endif %}</div>
+                <div class="qty-ctrl">
+                  <button type="button" class="qty-btn" onclick="event.stopPropagation();changeQty('{{ tt.id }}',-1)">−</button>
+                  <span class="qty-num" id="qty_{{ tt.id }}">0</span>
+                  <button type="button" class="qty-btn" onclick="event.stopPropagation();changeQty('{{ tt.id }}',1,{{ tt.available }})">+</button>
+                  <input type="hidden" name="qty_{{ tt.id }}" id="input_{{ tt.id }}" value="0">
+                </div>
+              </div>
+              {% empty %}
+              <div style="text-align:center;padding:2rem;color:var(--tx3)">Aucun type de billet disponible pour cet événement.</div>
+              {% endfor %}
+            </div>
+
+            <!-- PROMO CODE -->
+            <div style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--line)">
+              <div style="font-size:.78rem;font-weight:600;color:var(--tx2);margin-bottom:.5rem">Vous avez un code promo ?</div>
+              <div style="display:flex;gap:.5rem">
+                <input type="text" id="promoInput" name="promo_code" class="form-input" placeholder="Code promo" style="max-width:200px;text-transform:uppercase">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="applyPromo()">Appliquer</button>
+                <span id="promoMsg" style="display:none;font-size:.78rem;color:var(--green);align-self:center;font-weight:600">✓ Réduction appliquée !</span>
+                <span id="promoErr" style="display:none;font-size:.78rem;color:var(--red);align-self:center">Code invalide</span>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-full" style="margin-top:1.25rem;border-radius:14px;padding:.9rem" id="btn1" onclick="goStep(2)" disabled>
+              Continuer → Participants
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2 — PARTICIPANTS -->
+        <div class="checkout-panel hide" id="step2">
+          <div class="panel-header">
+            <div class="panel-title">Informations participants</div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="goStep(1)">← Modifier les billets</button>
+          </div>
+          <div class="panel-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Prénom *</label>
+                <input type="text" name="first_name" class="form-input" placeholder="Prénom" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nom *</label>
+                <input type="text" name="last_name" class="form-input" placeholder="Nom" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email *</label>
+              <input type="email" name="email" class="form-input" placeholder="votre@email.com" required>
+              <div class="form-hint">Vos billets seront envoyés à cette adresse</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Téléphone *</label>
+              <input type="tel" name="phone" class="form-input" placeholder="+212 6XX XXX XXX">
+            </div>
+            <div class="form-checkbox" style="margin-bottom:1.25rem">
+              <input type="checkbox" id="cgu" required style="flex-shrink:0;margin-top:2px;accent-color:var(--ac)">
+              <label for="cgu">J'accepte les <a href="#">CGV</a> et la <a href="#">politique de remboursement</a> de BilletiX.</label>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" style="border-radius:14px;padding:.9rem" onclick="goStep(3)">
+              Continuer → Paiement
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 3 — PAIEMENT -->
+        <div class="checkout-panel hide" id="step3">
+          <div class="panel-header">
+            <div class="panel-title">Paiement sécurisé</div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="goStep(2)">← Retour</button>
+          </div>
+          <div class="panel-body">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;margin-bottom:1.25rem">
+              <div class="pay-method selected" onclick="selectPay(this)">
+                <div class="pay-method-icon">💳</div>
+                <div class="pay-method-name">Carte bancaire</div>
+              </div>
+              <div class="pay-method" onclick="selectPay(this)">
+                <div class="pay-method-icon">📱</div>
+                <div class="pay-method-name">Mobile Money</div>
+              </div>
+              <div class="pay-method" onclick="selectPay(this)">
+                <div class="pay-method-icon">🏦</div>
+                <div class="pay-method-name">Virement</div>
+              </div>
+            </div>
+
+            <div id="cardFields">
+              <div class="form-group">
+                <label class="form-label">Numéro de carte</label>
+                <input type="text" class="form-input" placeholder="1234 5678 9012 3456" maxlength="19" oninput="this.value=this.value.replace(/\D/g,'').replace(/(\d{4})/g,'$1 ').trim()">
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Expiration</label>
+                  <input type="text" class="form-input" placeholder="MM/AA" maxlength="5">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">CVV</label>
+                  <input type="text" class="form-input" placeholder="123" maxlength="4">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nom sur la carte</label>
+                <input type="text" class="form-input" placeholder="PRÉNOM NOM">
+              </div>
+            </div>
+
+            <div class="security-note">
+              <svg viewBox="0 0 24 24" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Paiement chiffré SSL 256-bit. Vos données bancaires ne transitent jamais par nos serveurs.
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full" style="margin-top:1.25rem;border-radius:14px;padding:.9rem;font-size:.95rem" id="payBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Payer <span id="payTotal">0 MAD</span>
+            </button>
+          </div>
+        </div>
+
+      </div><!-- main col -->
+
+      <!-- SIDEBAR ORDER SUMMARY -->
+      <div style="position:sticky;top:80px">
+        <div class="checkout-panel">
+          <div class="panel-header"><div class="panel-title">Récapitulatif</div></div>
+          <div class="panel-body">
+            <div style="font-size:.78rem;font-weight:600;color:var(--tx2);margin-bottom:.85rem">{{ event.title|truncatechars:40 }}</div>
+            <div id="summaryLines" style="display:flex;flex-direction:column;gap:.45rem;margin-bottom:.85rem">
+              <div style="font-size:.8rem;color:var(--tx3);font-style:italic">Aucun billet sélectionné</div>
+            </div>
+            <div style="height:1px;background:var(--line);margin:.75rem 0"></div>
+            <div class="order-line"><span class="order-line-label">Sous-total</span><span class="order-line-price" id="summSubtotal">0 MAD</span></div>
+            <div class="order-line" id="discountRow" style="display:none"><span class="order-line-label" style="color:var(--green)">Réduction promo</span><span class="order-line-price" style="color:var(--green)" id="discountAmt">0 MAD</span></div>
+            <div class="order-line"><span class="order-line-label">Frais de service (3%)</span><span class="order-line-price" id="summFees">0 MAD</span></div>
+            <div style="height:1px;background:var(--line);margin:.75rem 0"></div>
+            <div class="order-total">
+              <span class="order-total-label">Total TTC</span>
+              <span class="order-total-price" id="summTotal">0 MAD</span>
+            </div>
+            <!-- Trust items -->
+            <div style="display:flex;flex-direction:column;gap:.38rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)">
+              {% for item in "abc"|make_list %}
+              <div style="display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--tx3)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2">{% cycle '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>' '<polyline points="23 4 23 10 17 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>' %}</svg>
+                {% cycle 'Paiement sécurisé SSL' 'Billets QR signés' 'Remboursement si annulation' %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center;padding:.75rem;font-size:.72rem;color:var(--tx3)">
+          Besoin d'aide ? <a href="#" style="color:var(--ac)">Support BilletiX</a>
+        </div>
+      </div>
+
+    </div><!-- checkout-layout -->
+  </form>
+</div>
+
+{% block extra_js %}
+<script>
+const prices = {
+  {% for tt in ticket_types %}'{{ tt.id }}': {{ tt.price }},{% endfor %}
+};
+const qtys = {};
+let promoDiscount = 0;
+let currentStep = 1;
+
+Object.keys(prices).forEach(id => qtys[id] = 0);
+
+function changeQty(id, delta, max=999) {
+  qtys[id] = Math.max(0, Math.min(max, (qtys[id]||0) + delta));
+  document.getElementById('qty_'+id).textContent = qtys[id];
+  document.getElementById('input_'+id).value = qtys[id];
+  updateSummary();
+}
+
+function selectTicket(row) {
+  const id = row.dataset.id;
+  changeQty(id, 1);
+}
+
+function updateSummary() {
+  const subtotal = Object.keys(qtys).reduce((s,k) => s + qtys[k]*prices[k], 0);
+  const hasTickets = subtotal > 0 || Object.values(qtys).some(q => q > 0);
+  document.getElementById('btn1').disabled = !hasTickets;
+  const discount = promoDiscount ? Math.round(subtotal * promoDiscount / 100) : 0;
+  const fees = Math.round((subtotal - discount) * 0.03);
+  const total = subtotal - discount + fees;
+
+  document.getElementById('summSubtotal').textContent = subtotal + ' MAD';
+  document.getElementById('summFees').textContent = fees + ' MAD';
+  document.getElementById('summTotal').textContent = total + ' MAD';
+  document.getElementById('payTotal').textContent = total + ' MAD';
+
+  if (discount > 0) {
+    document.getElementById('discountRow').style.display = 'flex';
+    document.getElementById('discountAmt').textContent = '−' + discount + ' MAD';
+  }
+
+  const names = {% for tt in ticket_types %}'{{ tt.id }}':'{{ tt.name }}',{% endfor %};
+  const lines = Object.keys(qtys).filter(k => qtys[k] > 0)
+    .map(k => `<div class="order-line"><span class="order-line-label">${qtys[k]}× ${names[k]||k}</span><span class="order-line-price">${qtys[k]*prices[k]} MAD</span></div>`);
+  document.getElementById('summaryLines').innerHTML = lines.length
+    ? lines.join('')
+    : '<div style="font-size:.8rem;color:var(--tx3);font-style:italic">Aucun billet sélectionné</div>';
+}
+
+function goStep(n) {
+  currentStep = n;
+  ['step1','step2','step3'].forEach((id,i) => {
+    document.getElementById(id).classList.toggle('hide', i !== n-1);
+  });
+  ['pi1','pi2','pi3','pi4'].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.className = 'p-step ' + (i < n-1 ? 'done' : i === n-1 ? 'active' : 'inactive');
+  });
+  window.scrollTo({top: 60, behavior:'smooth'});
+}
+
+function selectPay(el) {
+  document.querySelectorAll('.pay-method').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function applyPromo() {
+  const code = document.getElementById('promoInput').value.trim().toUpperCase();
+  fetch("{% url 'tickets:validate_promo' %}", {
+    method: 'POST',
+    headers: {'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token }}'},
+    body: JSON.stringify({code})
+  }).then(r => r.json()).then(data => {
+    if (data.valid) {
+      promoDiscount = data.type === 'percent' ? data.value : 0;
+      document.getElementById('promoMsg').style.display = 'inline';
+      document.getElementById('promoErr').style.display = 'none';
+      updateSummary();
+    } else {
+      document.getElementById('promoErr').style.display = 'inline';
+      document.getElementById('promoMsg').style.display = 'none';
+    }
+  });
+}
+
+// Disable pay button on submit
+document.getElementById('checkoutForm').addEventListener('submit', () => {
+  const btn = document.getElementById('payBtn');
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Traitement en cours…';
+});
+</script>
+{% endblock %}
+{% endblock %}

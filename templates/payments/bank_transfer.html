@@ -1,0 +1,53 @@
+{% extends "base/base.html" %}
+{% block title %}Virement bancaire — {{ order.reference }}{% endblock %}
+{% block content %}
+<div style="min-height:100vh;padding-top:88px;display:flex;align-items:center;justify-content:center;padding-left:5vw;padding-right:5vw">
+  <div style="width:100%;max-width:560px">
+    <div style="text-align:center;margin-bottom:2rem">
+      <div style="font-size:3rem;margin-bottom:.85rem">🏦</div>
+      <h1 style="font-size:1.75rem;letter-spacing:-.04em;margin-bottom:.4rem">Virement bancaire</h1>
+      <p style="color:var(--tx2)">Commande <strong style="color:var(--ac)">{{ order.reference }}</strong></p>
+    </div>
+
+    <!-- Bank details -->
+    <div class="card" style="padding:1.75rem;margin-bottom:1.25rem">
+      <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:1.25rem">Coordonnées bancaires</div>
+
+      {% for step in result.instructions %}
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:.6rem 0;border-bottom:1px solid var(--line);gap:1rem">
+        <span style="font-size:.78rem;color:var(--tx3);flex-shrink:0">{% cycle 'Montant' 'Bénéficiaire' 'Banque' 'RIB' 'IBAN' 'SWIFT/BIC' 'Référence' 'Délai' '' %}</span>
+        <span style="font-size:.82rem;font-weight:{% if forloop.counter == 7 %}700{% else %}500{% endif %};color:{% if forloop.counter == 7 %}var(--red){% else %}var(--tx){% endif %};text-align:right;word-break:break-all">
+          {{ step|cut:"Effectuez un virement de "|cut:"Bénéficiaire : "|cut:"Banque : "|cut:"RIB : "|cut:"IBAN : "|cut:"SWIFT/BIC : "|cut:"Référence OBLIGATOIRE : "|cut:"Votre commande sera confirmée sous "|cut:"24-48 heures ouvrables" }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Highlight reference -->
+    <div style="background:rgba(255,71,87,.07);border:1.5px solid rgba(255,71,87,.25);border-radius:var(--rl);padding:1.25rem;text-align:center;margin-bottom:1.25rem">
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin-bottom:.5rem">⚠ Référence OBLIGATOIRE</div>
+      <div style="font-family:'Outfit',sans-serif;font-size:1.5rem;font-weight:900;letter-spacing:.04em;color:var(--tx)">{{ result.reference }}</div>
+      <button onclick="copyToClipboard('{{ result.reference }}')" class="btn btn-ghost btn-sm" style="margin-top:.75rem">📋 Copier la référence</button>
+      <p style="font-size:.72rem;color:var(--tx3);margin-top:.5rem">Sans cette référence, votre virement ne pourra pas être identifié.</p>
+    </div>
+
+    <!-- Delay notice -->
+    <div style="background:var(--amber-bg);border:1px solid rgba(255,167,38,.2);border-radius:var(--r);padding:.85rem 1rem;margin-bottom:1.5rem;font-size:.82rem;color:var(--amber)">
+      ⏱ Confirmation sous 24-48h ouvrables après réception du virement.
+    </div>
+
+    <!-- Summary -->
+    <div class="card" style="padding:1.25rem;margin-bottom:1.25rem">
+      <div style="font-size:.78rem;font-weight:600;margin-bottom:.75rem">Récapitulatif</div>
+      <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.35rem"><span style="color:var(--tx2)">Commande</span><span style="color:var(--ac);font-weight:600">{{ order.reference }}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.35rem"><span style="color:var(--tx2)">Événement</span><span>{{ order.event.title|truncatechars:30 }}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:.9rem;font-weight:700;padding-top:.75rem;border-top:1px solid var(--line);margin-top:.4rem"><span>Total à virer</span><span style="color:var(--ac)">{{ order.total }} MAD</span></div>
+    </div>
+
+    <div style="display:flex;gap:.75rem">
+      <button onclick="window.print()" class="btn btn-ghost" style="border-radius:12px">🖨️ Imprimer</button>
+      <a href="{% url 'events:home' %}" class="btn btn-primary" style="border-radius:12px;flex:1;text-align:center">Retour à l'accueil</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
